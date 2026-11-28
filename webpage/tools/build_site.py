@@ -19,6 +19,10 @@ DOMAIN = "https://www.fire-twins.com"
 EMAIL = "support@fire-twins.com"
 REPO = "https://github.com/KumaranBabu/firetwins"          # public source repository (confirm before launch)
 RELEASES = REPO + "/releases"
+INSTALLER_VERSION = "0.3.0"
+INSTALLER = REPO + "/releases/download/v" + INSTALLER_VERSION + "/FireTwins-Setup-" + INSTALLER_VERSION + ".exe"
+INSTALLER_SHA256 = "1d81ff526f94e4cb291467a5f92ff1170014e744ceca4183bfe6e72e021ed4ba"
+INSTALLER_SIZE = "250 MB"
 FDS_VERSION = "6.10.1"
 # --------------------------------------------------------------------------------------------------------------------
 
@@ -293,7 +297,13 @@ add("software.html", "Software",
 <section class="wrap section page-head">
   <h1>FireTwins software</h1>
   <p class="lead2">A desktop program for building, running and viewing FDS models. Free software under the GNU General Public License, with public source code.</p>
-  <p class="cta"><a class="btn" href="{RELEASES}">Download</a> <a class="btn ghost-dark" href="{REPO}">Source code</a> <span class="badge">Microsoft Store: coming soon</span></p>
+  <p class="cta"><a class="btn" href="{INSTALLER}">Download for Windows</a> <a class="btn ghost-dark" href="{REPO}">Source code</a> <span class="badge">Microsoft Store: coming soon</span></p>
+</section>
+<section class="wrap section">
+  <h2>Download</h2>
+  <p><a href="{INSTALLER}">FireTwins-Setup-{INSTALLER_VERSION}.exe</a> for Windows, {INSTALLER_SIZE}. No account is needed. All releases are on the <a href="{RELEASES}">releases page</a>.</p>
+  <p>To check the download, compare its SHA-256 checksum:<br><code>{INSTALLER_SHA256}</code></p>
+  <p>The installer is not code-signed, so Windows may show a warning on first run. FDS and Smokeview are installed separately.</p>
 </section>
 <section class="wrap section two">
   <div>

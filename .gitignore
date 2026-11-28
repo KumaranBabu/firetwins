@@ -114,3 +114,6 @@ webpage/*.7z
 
 # website source kept private (kept locally)
 webpage/
+
+# installer for upload to a hosting site (too large for git; not committed)
+release/

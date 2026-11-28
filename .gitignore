@@ -111,3 +111,6 @@ __pycache__/
 # private planning documents
 webpage/website_dev_plan/
 webpage/*.7z
+
+# website source kept private (kept locally)
+webpage/

@@ -1,0 +1,230 @@
+"""Smoke tests — MainWindow app shell (src/pyfds/gui/main_window.py). (part 3 of 6)."""
+
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+
+pytest.importorskip("PySide6")
+
+from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def qapp():
+    app = QApplication.instance() or QApplication([])
+    yield app
+
+def _make_window():
+    from pyfds.gui.main_window import MainWindow
+    from pyfds.api import FdsApi
+    return MainWindow(FdsApi())
+
+def _patch_export_animation(monkeypatch, window, *, smv="case.smv", out="a.mp4",
+                            accepted=True, values=None, render=None):
+    from tests.mw_proxy import main_window_mod as mod
+
+    monkeypatch.setattr(mod.QFileDialog, "getOpenFileName", lambda *a, **k: (smv, ""))
+    monkeypatch.setattr(mod.QFileDialog, "getSaveFileName", lambda *a, **k: (out, ""))
+
+    class _FakeDialog:
+        def __init__(self, *a, **k):
+            pass
+
+        def exec(self):
+            return mod.QDialog.Accepted if accepted else mod.QDialog.Rejected
+
+        def values(self):
+            return values or {"quantity": "TEMPERATURE", "fps": 10,
+                              "start_time": 0.0, "end_time": 0.0}
+
+    monkeypatch.setattr(mod, "SchemaFormDialog", _FakeDialog)
+    shown = {}
+    for kind in ("information", "warning", "critical"):
+        monkeypatch.setattr(mod.QMessageBox, kind,
+                            lambda *a, _k=kind, **k: shown.setdefault(_k, a))
+    calls = []
+    monkeypatch.setattr(window.api.smokeview, "render_movie",
+                        render or (lambda *a, **k: calls.append((a, k)) or 0))
+    return calls, shown
+
+
+def test_right_click_on_entity_row_selects_it_and_requests_context_menu():
+    # Standalone ProjectExplorer, not through MainWindow: MainWindow.__init__
+    # connects this same signal to _on_explorer_context_menu, which pops a
+    # real (blocking, unmockable-in-PySide6) QMenu.exec() — constructing the
+    # explorer on its own means only this test's lambda is connected, so
+    # emitting the signal here carries zero risk of an accidental real popup.
+    from pyfds.api import FdsApi
+    from pyfds.gui.main_window import ProjectExplorer
+
+    api = FdsApi()
+    api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+    explorer = ProjectExplorer(api)
+
+    received = []
+    explorer.entity_context_menu_requested.connect(lambda: received.append(1))
+
+    top = explorer.category_item("obstructions")  # "Obstructions (1)"
+    child = top.child(0)
+    rect = explorer.visualItemRect(child)
+    explorer._on_context_menu_requested(rect.center())
+
+    assert received == [1]
+    assert explorer.selected() == ("obstructions", api.obstructions.get("box1"))
+    explorer.shutdown()
+
+def test_right_click_on_empty_space_does_not_request_context_menu():
+    from PySide6.QtCore import QPoint
+    from pyfds.api import FdsApi
+    from pyfds.gui.main_window import ProjectExplorer
+
+    explorer = ProjectExplorer(FdsApi())
+    received = []
+    explorer.entity_context_menu_requested.connect(lambda: received.append(1))
+
+    explorer._on_context_menu_requested(QPoint(-5, -5))  # off the tree entirely
+
+    assert received == []
+    explorer.shutdown()
+
+def test_context_menu_contains_properties_rename_toggle_delete():
+    # Tests menu *construction* only — never calls .exec(), which is a real
+    # blocking modal call in PySide6 that can't be safely monkeypatched
+    # (confirmed empirically: patching QMenu.exec still hung the test
+    # process). _on_explorer_context_menu's one-line .exec() call itself is
+    # intentionally left untested, same as Viewport3D's thin widget wrapper.
+    window = _make_window()
+    obst = window.api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+
+    menu = window._build_entity_context_menu("obstructions", obst)
+
+    # QAction.text() keeps the "&" mnemonic character (e.g. "Re&name...") —
+    # strip it before substring-matching.
+    texts = [a.text().replace("&", "") for a in menu.actions() if not a.isSeparator()]
+    assert any("Properties" in t for t in texts)
+    assert any("Rename" in t for t in texts)
+    assert any("Disable Object" in t for t in texts)
+    assert any("Delete" in t for t in texts)
+    window.close()
+
+def test_context_menu_toggle_label_reflects_disabled_state():
+    window = _make_window()
+    obst = window.api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+    obst.enabled = False
+
+    menu = window._build_entity_context_menu("obstructions", obst)
+
+    texts = [a.text() for a in menu.actions()]
+    assert any("Enable Object" in t for t in texts)
+
+    window.close()
+
+def test_rename_entity_via_dialog_is_undoable(monkeypatch):
+    from pyfds.gui.rename_dialog import RenameDialog
+    window = _make_window()
+    obst = window.api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+
+    def _type_and_ok(self):
+        self.edit.setText("renamed")
+        self.buttons.accepted.emit()
+        return 1
+    monkeypatch.setattr(RenameDialog, "exec", _type_and_ok)
+
+    window._on_rename_entity(obst)
+
+    assert obst.name == "renamed"
+    window.api.history.undo()
+    assert obst.name == "box1"
+    window.close()
+
+def test_rename_entity_cancelled_does_nothing(monkeypatch):
+    from pyfds.gui.rename_dialog import RenameDialog
+    window = _make_window()
+    obst = window.api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+
+    def _type_and_cancel(self):
+        self.edit.setText("ignored")
+        self.buttons.rejected.emit()
+        return 0
+    monkeypatch.setattr(RenameDialog, "exec", _type_and_cancel)
+
+    window._on_rename_entity(obst)
+
+    assert obst.name == "box1"
+    window.close()
+
+def test_toggle_enabled_disables_and_reenables_and_is_undoable():
+    window = _make_window()
+    obst = window.api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+    assert obst.enabled is True
+
+    window._on_toggle_enabled(obst)
+    assert obst.enabled is False
+
+    window.api.history.undo()
+    assert obst.enabled is True
+    window.close()
+
+def test_disabled_entity_shown_dimmed_in_tree():
+    window = _make_window()
+    obst = window.api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+    window._on_toggle_enabled(obst)
+
+    top = window.explorer.category_item("obstructions")
+    child = top.child(0)
+    assert "(disabled)" in child.text(0)
+    window.close()
+
+def test_viewport_scene_reflects_disabled_entities_after_toggle():
+    from pyfds.gui.viewport_scene import build_scene
+
+    window = _make_window()
+    obst = window.api.obstructions.add_obstruction(xb=[0, 1, 0, 1, 0, 1], name="box1")
+    assert any(s.label == "box1" for s in build_scene(window.api))
+
+    window._on_toggle_enabled(obst)
+    assert not any(s.label == "box1" for s in build_scene(window.api))
+    window.close()
+
+def test_open_smokeview_results_launches_non_blocking(monkeypatch, tmp_path):
+    from tests.mw_proxy import main_window_mod
+
+    window = _make_window()
+    smv_path = str(tmp_path / "case.smv")
+    monkeypatch.setattr(main_window_mod.QFileDialog, "getOpenFileName", lambda *a, **k: (smv_path, ""))
+
+    called = {}
+    monkeypatch.setattr(window.api.smokeview, "open", lambda path, **k: called.update(path=path, **k))
+
+    window._on_open_smokeview_results()
+
+    assert called == {"path": smv_path, "blocking": False}
+    window.close()
+
+def test_open_smokeview_results_cancelled_does_nothing(monkeypatch):
+    from tests.mw_proxy import main_window_mod
+
+    window = _make_window()
+    monkeypatch.setattr(main_window_mod.QFileDialog, "getOpenFileName", lambda *a, **k: ("", ""))
+
+    called = {"opened": False}
+    monkeypatch.setattr(window.api.smokeview, "open", lambda *a, **k: called.__setitem__("opened", True))
+
+    window._on_open_smokeview_results()
+
+    assert called["opened"] is False
+    window.close()
+
+def _finish_render(window):
+    """Wait for the background render thread and deliver its result signal."""
+    from PySide6.QtWidgets import QApplication
+    worker = getattr(window, "_render_worker", None)
+    if worker is not None:
+        worker.wait(10000)
+        QApplication.processEvents()
+

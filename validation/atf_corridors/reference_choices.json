@@ -1,0 +1,1928 @@
+{
+ "obstructions": [
+  {
+   "xb": [
+    0.0,
+    1.13,
+    2.83,
+    3.1,
+    0.0,
+    0.15
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.13,
+    3.1,
+    3.37,
+    0.0,
+    0.3
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.13,
+    3.37,
+    3.64,
+    0.0,
+    0.46
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.13,
+    3.64,
+    3.91,
+    0.0,
+    0.61
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.13,
+    3.91,
+    4.18,
+    0.0,
+    0.76
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.13,
+    4.18,
+    4.45,
+    0.0,
+    0.91
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.13,
+    4.45,
+    4.72,
+    0.0,
+    1.06
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.13,
+    4.7,
+    4.8,
+    0.0,
+    1.2
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    2.7,
+    4.8,
+    6.1,
+    0.0,
+    1.2
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    4.53,
+    4.8,
+    0.0,
+    1.35
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    4.26,
+    4.53,
+    0.0,
+    1.5
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    3.99,
+    4.26,
+    0.0,
+    1.65
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    3.72,
+    3.99,
+    0.0,
+    1.75
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    3.45,
+    3.72,
+    0.0,
+    1.95
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    3.18,
+    3.45,
+    0.0,
+    2.1
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    2.91,
+    3.18,
+    0.0,
+    2.25
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    2.64,
+    2.91,
+    0.0,
+    2.4
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.6,
+    2.7,
+    1.75,
+    2.64,
+    0.0,
+    2.6
+   ],
+   "surf_id": "WOOD FLOOR",
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    2.83,
+    3.1,
+    0.0,
+    1.15
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    3.1,
+    3.37,
+    0.0,
+    1.3
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    3.37,
+    3.64,
+    0.0,
+    1.46
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    3.64,
+    3.91,
+    0.0,
+    1.61
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    3.91,
+    4.18,
+    0.0,
+    1.76
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    4.18,
+    4.45,
+    0.0,
+    1.91
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    4.45,
+    4.72,
+    0.0,
+    2.06
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.18,
+    4.7,
+    4.8,
+    0.0,
+    2.2
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.13,
+    1.6,
+    4.75,
+    4.8,
+    0.0,
+    2.2
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.55,
+    1.6,
+    4.53,
+    4.8,
+    0.0,
+    2.35
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.55,
+    1.6,
+    4.26,
+    4.53,
+    0.0,
+    2.5
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.55,
+    1.6,
+    3.99,
+    4.26,
+    0.0,
+    2.65
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.55,
+    1.6,
+    3.72,
+    3.99,
+    0.0,
+    2.8
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.55,
+    1.6,
+    3.45,
+    3.72,
+    0.0,
+    2.95
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.55,
+    1.6,
+    3.18,
+    3.45,
+    0.0,
+    3.1
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.55,
+    1.6,
+    2.91,
+    3.18,
+    0.0,
+    3.25
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    1.16,
+    1.6,
+    2.86,
+    2.96,
+    2.6,
+    3.6
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.16,
+    2.86,
+    2.96,
+    2.6,
+    5.0
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  },
+  {
+   "xb": [
+    0.0,
+    1.6,
+    0.0,
+    2.96,
+    2.4,
+    2.6
+   ],
+   "surf_id": null,
+   "surf_ids": [
+    "CONCRETE FLOOR','GYPSUM BOARD','GYPSUM BOARD"
+   ]
+  },
+  {
+   "xb": [
+    1.6,
+    17.0,
+    0.0,
+    1.75,
+    2.41,
+    2.6
+   ],
+   "surf_id": null,
+   "surf_ids": [
+    "CONCRETE FLOOR','GYPSUM BOARD','GYPSUM BOARD"
+   ]
+  },
+  {
+   "xb": [
+    13.4,
+    13.5,
+    0.825,
+    0.925,
+    0.95,
+    1.05
+   ],
+   "surf_id": null,
+   "surf_ids": null
+  }
+ ],
+ "vents": [
+  {
+   "id": null,
+   "surf_id": "CONCRETE FLOOR",
+   "color": "GRAY 60",
+   "xb": null,
+   "pbz": 0.0
+  },
+  {
+   "id": null,
+   "surf_id": "OPEN",
+   "color": "BEIGE",
+   "xb": [
+    17.0,
+    17.0,
+    0.0,
+    1.75,
+    2.6,
+    4.6
+   ],
+   "pbz": null
+  },
+  {
+   "id": "DOOR CRACK",
+   "surf_id": "GYPSUM BOARD",
+   "color": "GRAY 80",
+   "xb": [
+    17.0,
+    17.0,
+    0.4,
+    1.45,
+    0.0,
+    0.1
+   ],
+   "pbz": null
+  }
+ ],
+ "devices": [
+  {
+   "id": "A-01",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    0.2364
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-02",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    0.54
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-03",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    0.85
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-04",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    1.15
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-05",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    1.46
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-06",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    1.76
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-07",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    2.07
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-08",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    2.22
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-09",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    2.29
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "A-10",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    13.0,
+    0.8,
+    2.34
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-01",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    0.2364
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-02",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    0.54
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-03",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    0.85
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-04",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    1.15
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-05",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    1.46
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-06",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    1.76
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-07",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    2.07
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-08",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    2.22
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-09",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    2.29
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "B-10",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    1.0,
+    2.34
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-01",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    0.2364
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-02",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    0.54
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-03",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    0.85
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-04",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    1.15
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-05",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    1.46
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-06",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    1.76
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-07",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    2.07
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-08",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    2.22
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-09",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    2.29
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "C-10",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.5,
+    0.5,
+    2.34
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-01",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    0.2364
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-02",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    0.54
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-03",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    0.85
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-04",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    1.15
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-05",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    1.46
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-06",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    1.76
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-07",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    2.07
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-08",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    2.22
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-09",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    2.29
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "D-10",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    0.56,
+    2.7,
+    2.34
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-01",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    2.87
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-02",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    3.17
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-03",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    3.48
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-04",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    3.78
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-05",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    4.09
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-06",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    4.39
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-07",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    4.7
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "E-08",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    1.32,
+    4.4,
+    4.97
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-01",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    2.87
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-02",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    3.17
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-03",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    3.48
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-04",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    3.78
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-05",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    4.09
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-06",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    4.39
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-07",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    4.7
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-08",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    4.85
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-09",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    4.92
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "F-10",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.5,
+    4.97
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-01",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    2.87
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-02",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    3.17
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-03",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    3.48
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-04",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    3.78
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-05",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    4.09
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-06",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    4.39
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-07",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    4.7
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-08",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    4.85
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-09",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    4.92
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "G-10",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    15.0,
+    0.88,
+    4.97
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "H-01_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    8.0,
+    0.875,
+    0.7
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "H-01_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    8.0,
+    0.875,
+    0.7
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "H-02_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    8.0,
+    0.875,
+    1.2
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "H-02_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    8.0,
+    0.875,
+    1.2
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "H-03_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    8.0,
+    0.875,
+    1.6
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "H-03_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    8.0,
+    0.875,
+    1.6
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "H-04_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    8.0,
+    0.875,
+    2.3
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "H-04_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    8.0,
+    0.875,
+    2.3
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "I-01_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    4.0,
+    0.7,
+    0.5
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "I-01_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.7,
+    0.5
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "I-02_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    4.0,
+    0.7,
+    1.1
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "I-02_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.7,
+    1.1
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "I-03_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    4.0,
+    0.7,
+    1.7
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "I-03_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.7,
+    1.7
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "I-04_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    4.0,
+    0.7,
+    2.3
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "I-04_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    4.0,
+    0.7,
+    2.3
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "J-01_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    6.0,
+    0.875,
+    3.14
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "J-01_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    0.875,
+    3.14
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "J-02_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    6.0,
+    0.875,
+    3.74
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "J-02_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    0.875,
+    3.74
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "J-03_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    6.0,
+    0.875,
+    4.34
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "J-03_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    0.875,
+    4.34
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "J-04_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    6.0,
+    0.875,
+    4.94
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "J-04_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    6.0,
+    0.875,
+    4.94
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "K-01_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    12.0,
+    0.875,
+    3.14
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "K-01_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    12.0,
+    0.875,
+    3.14
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "K-02_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    12.0,
+    0.875,
+    3.64
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "K-02_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    12.0,
+    0.875,
+    3.64
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "K-03_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    12.0,
+    0.875,
+    4.14
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "K-03_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    12.0,
+    0.875,
+    4.14
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "K-04_VEL",
+   "quantity": "BI-DIRECTIONAL PROBE",
+   "xyz": [
+    12.0,
+    0.875,
+    4.64
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "K-04_TEMP",
+   "quantity": "THERMOCOUPLE",
+   "xyz": [
+    12.0,
+    0.875,
+    4.64
+   ],
+   "spec_id": null,
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "Wall_RADI_1",
+   "quantity": "RADIOMETER",
+   "xyz": [
+    15.0,
+    0.0,
+    1.0
+   ],
+   "spec_id": null,
+   "ior": 2,
+   "orientation": null
+  },
+  {
+   "id": "Wall_THFG_1",
+   "quantity": "GAUGE HEAT FLUX",
+   "xyz": [
+    15.0,
+    0.0,
+    1.0
+   ],
+   "spec_id": null,
+   "ior": 2,
+   "orientation": null
+  },
+  {
+   "id": "Wall_THFG_2",
+   "quantity": "GAUGE HEAT FLUX",
+   "xyz": [
+    15.0,
+    1.75,
+    1.0
+   ],
+   "spec_id": null,
+   "ior": -2,
+   "orientation": null
+  },
+  {
+   "id": "Hall_THFG",
+   "quantity": "GAUGE HEAT FLUX",
+   "xyz": [
+    13.5,
+    0.875,
+    1.0
+   ],
+   "spec_id": null,
+   "ior": 1,
+   "orientation": null
+  },
+  {
+   "id": "O2-1",
+   "quantity": "VOLUME FRACTION",
+   "xyz": [
+    14.6,
+    0.875,
+    0.1
+   ],
+   "spec_id": "OXYGEN",
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "O2-2",
+   "quantity": "VOLUME FRACTION",
+   "xyz": [
+    14.6,
+    0.875,
+    0.2
+   ],
+   "spec_id": "OXYGEN",
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "O2-3",
+   "quantity": "VOLUME FRACTION",
+   "xyz": [
+    14.6,
+    0.875,
+    0.4
+   ],
+   "spec_id": "OXYGEN",
+   "ior": null,
+   "orientation": null
+  },
+  {
+   "id": "O2-4",
+   "quantity": "VOLUME FRACTION",
+   "xyz": [
+    14.6,
+    0.875,
+    0.6
+   ],
+   "spec_id": "OXYGEN",
+   "ior": null,
+   "orientation": null
+  }
+ ],
+ "meshes": [
+  {
+   "id": "Corridor1",
+   "color": "RED",
+   "ijk": [
+    143,
+    18,
+    24
+   ],
+   "xb": [
+    2.7,
+    17.0,
+    0.0,
+    1.75,
+    0.0,
+    2.4
+   ]
+  },
+  {
+   "id": "Stairwell",
+   "color": "GREEN",
+   "ijk": [
+    27,
+    63,
+    50
+   ],
+   "xb": [
+    0.0,
+    2.7,
+    0.0,
+    6.125,
+    0.0,
+    5.0
+   ]
+  },
+  {
+   "id": "Corridor2",
+   "color": "BLUE",
+   "ijk": [
+    143,
+    18,
+    24
+   ],
+   "xb": [
+    2.7,
+    17.0,
+    0.0,
+    1.75,
+    2.6,
+    5.0
+   ]
+  }
+ ]
+}

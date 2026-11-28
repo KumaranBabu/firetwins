@@ -1,0 +1,4 @@
+peak HRRPUA  exp 141.8  GUI-built 51.6  GitHub-input 51.8
+GUI-built vs GitHub-input run: max |diff| = 0.4403 kW/m2
+rms vs exp: GUI-built 25.94   GitHub-input 25.91
+E:\firetwins\validation\aalto\compare\compare_spruce_flaming_25.png

@@ -1,0 +1,6 @@
+spruce_flaming_35  (HRRPUA, kW/m2; MLRPUA, kg/m2/s)
+peak HRRPUA: experiment 151.30 at 40 s | NIST input 107.96 at 60 s | FireTwins input 109.57 at 60 s
+HRRPUA FireTwins vs NIST run       MAE    0.132  RMSE    0.273  max|d|    2.151  NRMSE   0.25 % of ref peak  peak 109.57 vs 107.96 (1.49 % diff)
+MLRPUA FireTwins vs NIST run       MAE    0.000  RMSE    0.000  max|d|    0.000  NRMSE   0.26 % of ref peak  peak 0.01 vs 0.01 (1.51 % diff)
+HRRPUA NIST run vs experiment      MAE   18.232  RMSE   23.598  max|d|  121.755  NRMSE  15.60 % of ref peak  peak 107.96 vs 151.30 (28.64 % diff)
+HRRPUA FireTwins run vs experiment MAE   18.238  RMSE   23.607  max|d|  121.564  NRMSE  15.60 % of ref peak  peak 109.57 vs 151.30 (27.58 % diff)

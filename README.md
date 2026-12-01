@@ -18,6 +18,10 @@ They are not part of this repository. The terms under which add-ons may be writt
 
 Third-party components and their licences are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
+## Windows installer
+
+The installer is published on the [Releases page](https://github.com/KumaranBabu/firetwins/releases), not in the repository (it is too large for git). It installs for the current user and needs no administrator rights. Verify the download against `SHA256SUMS`; [BUILDING.md](BUILDING.md) explains the check and how to build it yourself.
+
 ## Install (developers)
 
 ```

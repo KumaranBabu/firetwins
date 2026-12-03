@@ -116,4 +116,8 @@ def run() -> int:
 
 
 if __name__ == "__main__":
+    # The import worker (pyfds.execution.isolated) starts a *spawned* child. In the packaged program that child is this same
+    # exe; without freeze_support() it would open a second FireTwins window instead of running the worker.
+    import multiprocessing
+    multiprocessing.freeze_support()
     raise SystemExit(run())

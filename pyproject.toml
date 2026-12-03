@@ -42,6 +42,7 @@ viewport = [
     "pyvistaqt>=0.11"
 ]
 plans = ["pypdfium2>=4.30"]
+ifc = ["ifcopenshell>=0.8"]
 results = [
     "pyvista>=0.44",
     "pyvistaqt>=0.11",

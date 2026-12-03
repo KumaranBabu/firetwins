@@ -76,48 +76,46 @@ def test_on_find_shows_message_when_nothing_matches(monkeypatch):
     assert shown.get("info") is True
     window.close()
 
-def test_convert_to_blocks_calls_voxelize_and_reports_count(monkeypatch, tmp_path):
-    from tests.mw_proxy import main_window_mod
-
+def _window_with_shape(tmp_path):
     window = _make_window()
-    stl_path = str(tmp_path / "shape.stl")
-    monkeypatch.setattr(main_window_mod.QFileDialog, "getOpenFileName", lambda *a, **k: (stl_path, ""))
-    monkeypatch.setattr(window.api.geom, "voxelize", lambda path: [object(), object()])
+    window.api.meshes.add_mesh((20, 20, 20), (-1, 3, -1, 3, -1, 3))
+    obj = tmp_path / "box.obj"
+    pts = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]
+    fs = [(1, 3, 2), (1, 4, 3), (5, 6, 7), (5, 7, 8), (1, 2, 6), (1, 6, 5), (3, 4, 8), (3, 8, 7), (2, 3, 7), (2, 7, 6), (1, 5, 8), (1, 8, 4)]
+    obj.write_text("".join(f"v {x} {y} {z}\n" for x, y, z in pts) + "".join(f"f {a} {b} {c}\n" for a, b, c in fs))
+    window.api.geom.import_file(str(obj), name="Box")
+    return window
+
+def test_convert_to_blocks_converts_a_shape_in_one_undo_step(monkeypatch, tmp_path):
+    from tests.mw_proxy import main_window_mod
+    window = _window_with_shape(tmp_path)
     shown = {}
-    monkeypatch.setattr(main_window_mod.QMessageBox, "information", lambda *a, **k: shown.setdefault("info", True))
-
-    window._on_convert_to_blocks()
-
-    assert shown.get("info") is True
+    monkeypatch.setattr(main_window_mod.QMessageBox, "information", lambda *a, **k: shown.setdefault("info", a[2]))
+    made = window._on_convert_to_blocks("Box", "solid")
+    assert made and len(window.api.obstructions.all()) == len(made)
+    assert [g.name for g in window.api.geom.all()] == ["Box"]          # the shape is kept
+    assert "Created" in shown["info"]
+    window.api.history.undo()
+    assert window.api.obstructions.all() == []
     window.close()
 
-def test_convert_to_blocks_cancelled_does_nothing(monkeypatch):
+def test_convert_to_blocks_cancelled_does_nothing(monkeypatch, tmp_path):
     from tests.mw_proxy import main_window_mod
-
-    window = _make_window()
-    monkeypatch.setattr(main_window_mod.QFileDialog, "getOpenFileName", lambda *a, **k: ("", ""))
-    called = {"voxelize": False}
-    monkeypatch.setattr(window.api.geom, "voxelize", lambda path: called.__setitem__("voxelize", True))
-
-    window._on_convert_to_blocks()
-
-    assert called["voxelize"] is False
+    window = _window_with_shape(tmp_path)
+    monkeypatch.setattr(main_window_mod.QInputDialog, "getItem", lambda *a, **k: ("", False))
+    assert window._on_convert_to_blocks() == []
+    assert window.api.obstructions.all() == []
     window.close()
 
 def test_convert_to_blocks_error_shows_critical(monkeypatch, tmp_path):
     from tests.mw_proxy import main_window_mod
-
-    window = _make_window()
-    monkeypatch.setattr(main_window_mod.QFileDialog, "getOpenFileName", lambda *a, **k: (str(tmp_path / "x.stl"), ""))
-
-    def _raise(path):
-        raise RuntimeError("No meshes in project — add a mesh first.")
-    monkeypatch.setattr(window.api.geom, "voxelize", _raise)
+    window = _window_with_shape(tmp_path)
+    def _raise(*a, **k):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(window.api.geom, "convert_to_blocks", _raise)
     shown = {}
     monkeypatch.setattr(main_window_mod.QMessageBox, "critical", lambda *a, **k: shown.setdefault("crit", True))
-
-    window._on_convert_to_blocks()
-
+    assert window._on_convert_to_blocks("Box", "solid") == []
     assert shown.get("crit") is True
     window.close()
 

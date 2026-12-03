@@ -22,10 +22,13 @@ class IfcImporter:
     @staticmethod
     def load(path: str, *, surf_id: str = "INERT", name: Optional[str] = None, units: str = "m",
              up_axis: str = "Z", translate: Optional[Sequence[float]] = None, scale: float = 1.0,
-             types: Optional[Sequence[str]] = None, include_spaces: bool = False) -> List:
+             types: Optional[Sequence[str]] = None, include_spaces: bool = False,
+             storey: Optional[str] = None, skipped: Optional[list] = None) -> List:
         """Every element with a body shape becomes a ``Geom`` named ``<Type>_<element name>`` with
         ``bim_type``, ``bim_name`` and ``bim_storey`` set. *types* limits the import to some IFC classes
         (``["IfcWall", "IfcSlab"]``); *include_spaces* also brings in ``IfcSpace`` volumes.
+        *storey* keeps one building storey only. Elements that cannot be turned into a shape are not fatal; when
+        a list is passed as *skipped* each one is appended to it as ``"<IfcClass> <name>: <reason>"``.
         The file's own length unit is applied, so *units* stays ``"m"`` (it only matters for an IFC with
         no unit information)."""
         try:
@@ -53,10 +56,14 @@ class IfcImporter:
                 continue
             try:
                 shape = ifcopenshell.geom.create_shape(settings, el)
-            except Exception:
-                continue                                   # unsupported representation: skip, don't abort
+            except Exception as exc:                           # unsupported representation: skip, don't abort
+                if skipped is not None:
+                    skipped.append(f"{cls} {getattr(el, 'Name', None) or el.GlobalId}: {type(exc).__name__}")
+                continue
             v, f = shape.geometry.verts, shape.geometry.faces
             if not f:
+                if skipped is not None:
+                    skipped.append(f"{cls} {getattr(el, 'Name', None) or el.GlobalId}: no triangles")
                 continue
             verts = [(v[i], v[i + 1], v[i + 2]) for i in range(0, len(v), 3)]
             faces = [(f[i], f[i + 1], f[i + 2]) for i in range(0, len(f), 3)]
@@ -68,14 +75,38 @@ class IfcImporter:
                 gname = f"{base}_{n}"
             used.add(gname)
             container = ue.get_container(el)
-            storey = container.Name if container is not None and container.is_a("IfcBuildingStorey") else None
+            el_storey = container.Name if container is not None and container.is_a("IfcBuildingStorey") else None
+            if storey is not None and el_storey != storey:
+                used.discard(gname)
+                continue
             g = _finish(verts, faces, p, surf_id=surf_id, name=gname, units=units, up_axis=up_axis,
                         translate=translate, scale=scale * file_scale)
-            g.bim_type, g.bim_name, g.bim_storey, g.source_file = cls, label, storey, p.name
+            g.bim_type, g.bim_name, g.bim_storey, g.source_file = cls, label, el_storey, p.name
             out.append(g)
         if not out:
             raise ValueError(f"{p.name}: no building elements with geometry found")
         return out
+
+
+def ifc_summary(path: str) -> dict:
+    """What an IFC file holds, without building any geometry: ``{"classes": {IfcClass: count}, "storeys": [...],
+    "length_unit_m": float}`` (physical product classes only). Used by the import dialog to offer filters."""
+    try:
+        import ifcopenshell
+        import ifcopenshell.util.unit as uu
+    except ImportError:
+        raise ValueError("IFC import needs the 'ifcopenshell' package (pip install ifcopenshell)") from None
+    p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"IFC file not found: {p}")
+    model = ifcopenshell.open(str(p))
+    classes: dict = {}
+    for el in model.by_type("IfcProduct"):
+        if el.is_a() in _SKIP or getattr(el, "Representation", None) is None:
+            continue
+        classes[el.is_a()] = classes.get(el.is_a(), 0) + 1
+    storeys = [s.Name for s in model.by_type("IfcBuildingStorey") if s.Name]
+    return {"classes": dict(sorted(classes.items())), "storeys": storeys, "length_unit_m": uu.calculate_unit_scale(model)}
 
 
 IMPORTERS[".ifc"] = IfcImporter.load

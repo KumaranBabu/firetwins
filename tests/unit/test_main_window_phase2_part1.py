@@ -137,15 +137,14 @@ def test_export_as_fds_appends_extension(monkeypatch):
     assert recorded["path"] == "myexport.fds"
     window.close()
 
-def test_import_stl_calls_geom_load_stl(monkeypatch, tmp_path):
+def test_import_stl_opens_the_general_import_dialog(monkeypatch, tmp_path):
     window = _make_window()
     stl_path = str(tmp_path / "shell.stl")
     monkeypatch.setattr(mw.QFileDialog, "getOpenFileName", lambda *a, **k: (stl_path, ""))
-    monkeypatch.setattr(mw.QInputDialog, "getText", lambda *a, **k: ("CONCRETE", True))
-    recorded = {}
-    monkeypatch.setattr(window.api.geom, "load_stl", lambda path, surf_id=None: recorded.update(path=path, surf_id=surf_id))
+    opened = {}
+    monkeypatch.setattr(window, "_on_import_geometry", lambda path="": opened.setdefault("path", path))
     window._on_import_stl()
-    assert recorded == {"path": stl_path, "surf_id": "CONCRETE"}
+    assert opened == {"path": stl_path}
     window.close()
 
 def test_project_settings_updates_chid_and_title_undoably(monkeypatch):

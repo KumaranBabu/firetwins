@@ -6,19 +6,19 @@ from .spec import SEPARATOR, ActionSpec, Submenu
 A = ActionSpec
 
 FILE_MENU = [
-    A("file.new", "&New", "_on_new", attr="_new_action"),
+    A("file.new", "&New", "_on_new", "Ctrl+N", attr="_new_action"),
     A("file.new_template", "New From &Template...", "_on_new_from_template"),
-    A("file.open", "&Open...", "_on_open", attr="_open_action"),
+    A("file.open", "&Open...", "_on_open", "Ctrl+O", attr="_open_action"),
     Submenu("file.recent", "&Recent", attr="_recent_submenu", on_built="_rebuild_recent_menu"),
     SEPARATOR,
-    A("file.save", "&Save", "_on_save", attr="_save_action"),
-    A("file.save_as", "&Save As...", "_on_save_as", attr="_save_as_action"),
-    A("file.print", "&Print...", "_on_print"),
+    A("file.save", "&Save", "_on_save", "Ctrl+S", attr="_save_action"),
+    A("file.save_as", "&Save As...", "_on_save_as", "Ctrl+Shift+S", attr="_save_as_action"),
+    A("file.print", "&Print...", "_on_print", "Ctrl+P"),
     SEPARATOR,
     A("file.preferences", "&Preferences...", "_on_preferences"),
     Submenu("file.import", "&Import", items=[
         A("file.import.fds", "Import FDS File...", "_on_import_fds"),
-        A("file.import.stl", "Import Geometry (STL)...", "_on_import_stl"),
+        A("file.import.geometry", "Import Geometry / BIM (IFC, STL, OBJ, glTF...)...", "_on_import_geometry"),
         A("file.import.materials", "Import Materials...", "_on_import_materials"),
         A("file.import.scenarios", "Import Scenarios...", "_on_import_scenarios"),
         A("file.import.devices", "Import Devices...", "_on_import_devices"),

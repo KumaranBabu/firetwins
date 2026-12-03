@@ -115,7 +115,7 @@ TEXT_RULES = [
     (r"show dimensions", "dimension"), (r"show labels", "label"), (r"viewpoint", "viewsaved"), (r"reset window layout", "resetview"),
     (r"set 3d window size", "fullscreen"), (r"skybox", "image"), (r"draw ramp", "viewside"), (r"draw stair", "floors"), (r"draw roof", "room"),
     (r"draw (door|window)", "door"), (r"^pause", "pause"), (r"^resume", "play"), (r"guide|manual|tutorial", "help"), (r"smokeview", "viewer3d"),
-    (r"voxel|convert to blocks", "voxel"), (r"isometric", "viewcube"), (r"warning", "warning"), (r"isosurface|isof", "iso"), (r"draw vent", "vent"), (r"draw hole", "hole"), (r"draw floor|draw ceiling", "floors"), (r"open mesh boundaries", "vent"), (r"\.(pyfds|fds|pyfdsv)$", "fdsfile"),
+    (r"voxel|convert (shape )?to blocks", "voxel"), (r"from bim|bim shapes", "wall"), (r"isometric", "viewcube"), (r"warning", "warning"), (r"isosurface|isof", "iso"), (r"draw vent", "vent"), (r"draw hole", "hole"), (r"draw floor|draw ceiling", "floors"), (r"open mesh boundaries", "vent"), (r"\.(pyfds|fds|pyfdsv)$", "fdsfile"),
     (r"fuel", "flame"), (r"all \(folder\)", "folder"), (r"network editor", "duct"), (r"solver setup", "settings"), (r"diagnostics", "errors"),
     (r"auto-assign|assign selected", "floors"), (r"openmp|\bmpi\b|\bgpu\b", "cpu"), (r"archive results", "export"), (r"restore results", "import"),
     (r"validat", "validate"), (r"plugin", "plugin"), (r"calculator", "calc"), (r"fds preview", "report"), (r"script console", "console"),

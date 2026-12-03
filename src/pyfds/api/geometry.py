@@ -128,7 +128,9 @@ class GeomManager(BuildingElements, BuildingGenerators, GeomImportOps):
         """
         from pyfds.io.stl_importer import StlImporter
         from pyfds.automation.commands import AddEntityCommand
+        from .species import _unique
         geom = StlImporter.load(path, **kwargs)
+        geom.name = _unique(self, geom.name)
         self._api.history.execute(AddEntityCommand(self._project, geom))
         return geom
 

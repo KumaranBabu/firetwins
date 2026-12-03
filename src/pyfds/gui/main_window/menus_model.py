@@ -42,7 +42,8 @@ class MenusModelMixin:
         model_menu.addSeparator()
 
         # Geometry operations
-        model_menu.addAction("Convert to &Blocks (Voxelize STL)...", self._on_convert_to_blocks)
+        model_menu.addAction("Convert Shape to &Blocks...", self._on_convert_to_blocks)
+        model_menu.addAction("Generate Model from &BIM...", self._on_generate_from_bim)
 
 
     def _build_devices_menu(self) -> None:

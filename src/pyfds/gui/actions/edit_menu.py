@@ -9,8 +9,8 @@ A = ActionSpec
 K = QKeySequence
 
 EDIT_MENU = [
-    A("edit.undo", "&Undo", lambda w: w.api.history.undo, attr="_undo_action"),
-    A("edit.redo", "&Redo", lambda w: w.api.history.redo, attr="_redo_action"),
+    A("edit.undo", "&Undo", lambda w: w.api.history.undo, "Ctrl+Z", attr="_undo_action"),
+    A("edit.redo", "&Redo", lambda w: w.api.history.redo, "Ctrl+Y", attr="_redo_action"),
     A("edit.undo_view", "Undo &View Change", "_on_undo_view", "Ctrl+Shift+Z"),
     A("edit.redo_view", "Redo View Chan&ge", "_on_redo_view", "Ctrl+Shift+Y"),
     SEPARATOR,
@@ -19,7 +19,7 @@ EDIT_MENU = [
     A("edit.paste", "&Paste", "_on_paste", K.Paste, attr="_paste_action", enabled=False),
     SEPARATOR,
     A("edit.delete", "&Delete Selected", "_on_delete_selected", K.Delete, attr="_delete_action"),
-    A("edit.duplicate", "Dup&licate", "_on_duplicate", attr="_duplicate_action"),
+    A("edit.duplicate", "Dup&licate", "_on_duplicate", "Ctrl+D", attr="_duplicate_action"),
     SEPARATOR,
     A("edit.properties", "Edit &Properties...", "_on_edit_properties"),
     SEPARATOR,

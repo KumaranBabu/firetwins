@@ -31,6 +31,10 @@ class WorkerCrashed(RuntimeError):
         self.exitcode = exitcode
 
 
+class WorkerCancelled(RuntimeError):
+    """The caller asked for the worker to stop (``cancel`` event set); the process was killed."""
+
+
 class WorkerTimeout(TimeoutError):
     """The worker did not answer in time and was killed."""
 
@@ -58,11 +62,13 @@ def _child(conn, target, args, kwargs) -> None:
         conn.close()
 
 
-def run_isolated(target: str, *args: Any, timeout: float = 300.0, **kwargs: Any) -> Any:
+def run_isolated(target: str, *args: Any, timeout: float = 300.0, cancel: Any = None, **kwargs: Any) -> Any:
     """Call ``target`` (``"package.module:function"``) in a separate process and return its result.
 
     Raises ``WorkerError`` if the function raised, ``WorkerCrashed`` if the process died, and
-    ``WorkerTimeout`` (after killing it) if it took longer than *timeout* seconds."""
+    ``WorkerTimeout`` (after killing it) if it took longer than *timeout* seconds. *cancel* is an optional
+    ``threading.Event``; when it is set the worker is killed and ``WorkerCancelled`` is raised."""
+    import time
     _resolve(target)                                   # fail fast, in this process, on a typo
     ctx = multiprocessing.get_context("spawn")
     parent, child = ctx.Pipe(duplex=False)
@@ -70,10 +76,16 @@ def run_isolated(target: str, *args: Any, timeout: float = 300.0, **kwargs: Any)
     proc.start()
     child.close()
     try:
-        if not parent.poll(timeout):
-            proc.kill()
-            proc.join(5)
-            raise WorkerTimeout(f"{target} did not finish within {timeout:g} s")
+        deadline = time.monotonic() + timeout
+        while not parent.poll(0.1 if cancel is not None else max(0.0, deadline - time.monotonic())):
+            if cancel is not None and cancel.is_set():
+                proc.kill()
+                proc.join(5)
+                raise WorkerCancelled("cancelled")
+            if time.monotonic() >= deadline:
+                proc.kill()
+                proc.join(5)
+                raise WorkerTimeout(f"{target} did not finish within {timeout:g} s")
         try:
             msg = parent.recv()
         except (EOFError, OSError):

@@ -6,6 +6,10 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 from .species import _unique
 
 
+class ImportCancelled(RuntimeError):
+    """The user cancelled a file read; the project was not changed."""
+
+
 class GeomImportOps:
     """Mixin for ``GeomManager`` (needs ``_api``, ``_project``, ``all()``, ``_geom()``)."""
 
@@ -15,25 +19,54 @@ class GeomImportOps:
         Formats: STL, OBJ, DXF (3DFACE), glTF/GLB, DAE (COLLADA), IFC. FBX and DWG are closed formats and
         refused with a message. Options: ``units`` (file units), ``up_axis`` (``"Y"`` for Y-up files;
         glTF defaults to Y), ``translate``, ``scale``, ``surf_id``, ``name``; IFC also ``types``
-        (``["IfcWall", ...]``) and ``include_spaces``; ``merge=True`` joins an IFC into one ``Geom``.
+        (``["IfcWall", ...]``), ``storey`` and ``include_spaces`` (``last_import_skipped`` then lists the elements
+        that had no usable shape); ``merge=True`` joins an IFC into one ``Geom``;
+        ``isolated=True`` parses in a separate process (``cancel`` is an optional ``threading.Event``, ``timeout`` seconds).
 
         Returns one ``Geom``; an IFC with several elements returns a list (each has ``bim_type``).
         """
         from pathlib import Path
-        from pyfds.automation.commands import AddEntityCommand
-        from pyfds.io.mesh_importers import import_geometry_all, merge_geoms
+        from pyfds.io.mesh_importers import import_geometry_report
         merge = options.pop("merge", False)
         isolated = options.pop("isolated", False)
         timeout = options.pop("timeout", 300.0)
+        cancel = options.pop("cancel", None)
         if isolated:
-            # a parser crash or a hang on a damaged CAD file must not take the application down
-            from pyfds.execution.isolated import run_isolated
-            geoms = run_isolated("pyfds.io.mesh_importers:import_geometry_all", path, timeout=timeout, **options)
+            result = self.parse_file(path, cancel=cancel, timeout=timeout, **options)
         else:
-            geoms = import_geometry_all(path, **options)
+            result = import_geometry_report(path, **options)
+        self.last_import_skipped = list(result["skipped"])
+        return self.add_imported(result["geoms"], Path(path).name, merge=merge, name=options.get("name") or Path(path).stem)
+
+    def parse_file(self, path: str, cancel: Any = None, timeout: float = 600.0, **options) -> Dict[str, Any]:
+        """Read a CAD/BIM file in a separate process without touching the project: ``{"geoms": [...], "skipped":
+        [...]}``. A parser crash, hang or error surfaces as ``WorkerCrashed`` / ``WorkerTimeout`` / ``WorkerError`` and
+        *cancel* (a ``threading.Event``) as ``ImportCancelled``; none of them takes the application down. Use ``add_imported`` to put the result in the model."""
+        from pyfds.execution.isolated import WorkerCancelled, run_isolated
+        try:
+            return run_isolated("pyfds.io.mesh_importers:import_geometry_report", path, timeout=timeout,
+                                cancel=cancel, **options)
+        except WorkerCancelled:
+            raise ImportCancelled("cancelled") from None
+
+    def inspect_ifc(self, path: str, cancel: Any = None, timeout: float = 300.0) -> Dict[str, Any]:
+        """What an IFC file holds (classes with counts, storeys, length unit), read in a separate process."""
+        from pyfds.execution.isolated import WorkerCancelled, run_isolated
+        try:
+            return run_isolated("pyfds.io.ifc_importer:ifc_summary", path, timeout=timeout, cancel=cancel)
+        except WorkerCancelled:
+            raise ImportCancelled("cancelled") from None
+
+    def add_imported(self, geoms: list, label: str, merge: bool = False, name: Optional[str] = None) -> Any:
+        """Add already-parsed shapes to the project under unique names (one undo step). The GUI parses in a worker
+        thread and calls this on the main thread, because the project may only change there."""
+        from pyfds.automation.commands import AddEntityCommand
+        from pyfds.io.mesh_importers import merge_geoms
+        if not geoms:
+            raise ValueError("nothing to add")
         if merge and len(geoms) > 1:
-            geoms = [merge_geoms(geoms, options.get("name") or Path(path).stem)]
-        with self._api.history.transaction(f"import {Path(path).name}"):
+            geoms = [merge_geoms(geoms, name or label)]
+        with self._api.history.transaction(f"import {label}"):
             for g in geoms:
                 g.name = _unique(self, g.name)
                 self._api.history.execute(AddEntityCommand(self._project, g))

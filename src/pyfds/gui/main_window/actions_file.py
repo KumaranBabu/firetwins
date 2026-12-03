@@ -108,19 +108,23 @@ class ActionsFileMixin:
         self._current_project_path = path
         self._add_recent_path(path)
 
-    def _on_import_stl(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Import STL Geometry", "", "STL Files (*.stl)")
-        if not path:
-            return
-        surf_id, ok = QInputDialog.getText(self, "Import STL", "Surface ID (material/boundary condition):", text="INERT")
-        if not ok:
-            return
-        try:
-            self.api.geom.load_stl(path, surf_id=surf_id or "INERT")
-        except Exception as exc:
-            QMessageBox.critical(self, "Import failed", str(exc))
-        else:
+    def _on_import_geometry(self, path: str = ""):
+        """File > Import > Geometry / BIM: STL, OBJ, DXF, glTF/GLB, DAE and IFC through one dialog (read in a separate
+        process, cancellable); the result is summarised, including IFC elements that could not be read."""
+        from pyfds.gui.import_geometry_dialog import ImportGeometryDialog
+        dialog = ImportGeometryDialog(self.api, self, path)
+        self._import_geometry_dialog = dialog
+        if dialog.exec() == QDialog.Accepted:
             self.explorer.refresh()
+            self.statusBar().showMessage(f"Imported {len(dialog.result_geoms)} shape(s)", 8000)
+            QMessageBox.information(self, "Import Geometry / BIM", dialog.summary)
+        return dialog
+
+    def _on_import_stl(self) -> None:
+        """Kept for scripts: the STL-only import (the menu now opens the general dialog)."""
+        path, _ = QFileDialog.getOpenFileName(self, "Import STL Geometry", "", "STL Files (*.stl)")
+        if path:
+            self._on_import_geometry(path)
 
     def _on_export_as_fds(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Export as FDS", "", "FDS Files (*.fds)")

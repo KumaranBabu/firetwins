@@ -184,6 +184,15 @@ def import_geometry_all(path: str, **options) -> list:
     raise ValueError(f"unknown file type {ext!r}; supported: {', '.join(supported_formats())}")
 
 
+def import_geometry_report(path: str, **options) -> dict:
+    """Like :func:`import_geometry_all` but returns ``{"geoms": [...], "skipped": [...]}``; for IFC *skipped* lists
+    the elements that could not be turned into shapes. Picklable, so it can run in an isolated worker."""
+    skipped: list = []
+    if Path(path).suffix.lower() == ".ifc":
+        options["skipped"] = skipped
+    return {"geoms": import_geometry_all(path, **options), "skipped": skipped}
+
+
 def merge_geoms(geoms: list, name: str):
     """One ``Geom`` holding all the shapes of *geoms* (vertex indices shifted)."""
     from pyfds.domain.model import Geom

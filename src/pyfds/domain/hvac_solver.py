@@ -3,10 +3,10 @@ FireTwins HVAC Network Flow Solver
 ================================
 Linearised duct-network pressure/flow solver for pre-run HVAC diagnostics.
 
-Uses the Hardy-Cross iterative method:
+Uses a nodal (node-pressure) Newton solution of the duct network:
   - Each duct obeys the quadratic resistance law:  ΔP = R × Q |Q|
   - Fan pressure is treated as a negative resistance (source term)
-  - Iterations continue until the maximum node flow imbalance < tolerance
+  - The node pressures are solved with a damped Newton method until the largest node flow imbalance (mass conservation) < tolerance
 
 This solver is purely diagnostic: it does **not** replace FDS's own
 built-in HVAC solver (which runs inside the simulation).  Use it to:
@@ -26,8 +26,11 @@ from __future__ import annotations
 
 import logging
 import math
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+
+import numpy as np
+from typing import Any, Dict, List, Set, Tuple
+
+from pyfds.domain.hvac_solver_result import DuctFlowResult, NetworkSolveResult, NodePressureResult
 
 logger = logging.getLogger(__name__)
 
@@ -35,65 +38,6 @@ logger = logging.getLogger(__name__)
 _RHO_AIR = 1.2          # kg/m³
 _NU_AIR  = 1.5e-5       # m²/s
 _SMOOTH  = 0.0001       # default roughness (m)
-
-
-@dataclass
-class DuctFlowResult:
-    duct_name: str
-    flow_rate: float          # m³/s (positive = node1→node2)
-    velocity: float           # m/s
-    pressure_drop: float      # Pa (across duct, signed)
-    reynolds: float
-    friction_factor: float
-
-
-@dataclass
-class NodePressureResult:
-    node_name: str
-    pressure: float           # Pa (gauge)
-    is_ambient: bool
-
-
-@dataclass
-class NetworkSolveResult:
-    ducts: List[DuctFlowResult] = field(default_factory=list)
-    nodes: List[NodePressureResult] = field(default_factory=list)
-    converged: bool = False
-    iterations: int = 0
-    max_imbalance: float = float("inf")
-    warnings: List[str] = field(default_factory=list)
-
-    def summary(self) -> str:
-        lines = [
-            f"HVAC Network Solve: {'CONVERGED' if self.converged else 'NOT CONVERGED'} "
-            f"in {self.iterations} iterations  (max_imbalance={self.max_imbalance:.4g} m³/s)",
-            "",
-            f"{'Duct':<20} {'Flow(m³/s)':>12} {'Vel(m/s)':>10} {'ΔP(Pa)':>10}",
-            "-" * 54,
-        ]
-        for dr in self.ducts:
-            lines.append(
-                f"{dr.duct_name:<20} {dr.flow_rate:>12.4f} {dr.velocity:>10.3f} "
-                f"{dr.pressure_drop:>10.2f}"
-            )
-        lines += [
-            "",
-            f"{'Node':<20} {'Pressure(Pa)':>14} {'Ambient':>8}",
-            "-" * 44,
-        ]
-        for nr in self.nodes:
-            amb = "YES" if nr.is_ambient else ""
-            lines.append(f"{nr.node_name:<20} {nr.pressure:>14.2f} {amb:>8}")
-        if self.warnings:
-            lines += ["", "Warnings:"]
-            lines += [f"  ! {w}" for w in self.warnings]
-        return "\n".join(lines)
-
-    def duct(self, name: str) -> Optional[DuctFlowResult]:
-        return next((d for d in self.ducts if d.duct_name == name), None)
-
-    def node(self, name: str) -> Optional[NodePressureResult]:
-        return next((n for n in self.nodes if n.node_name == name), None)
 
 
 class HvacNetworkSolver:
@@ -155,45 +99,70 @@ class HvacNetworkSolver:
         node_idx    = {nm: i for i, nm in enumerate(node_names)}
         n_ducts     = len(ducts)
 
-        # Initial flow guess: uniform Q=0.1 m³/s per duct (fan direction positive)
-        Q = [0.1 for _ in range(n_ducts)]
-
         # Compute duct resistance coefficients  R  so that  ΔP = R × Q |Q|
         R, areas = self._compute_resistances(ducts)
 
-        # Fan source pressures (keyed by duct index); one fan may drive several ducts
+        # Node-pressure (nodal) Newton solution: unknowns are the node pressures, every duct gives Q from the pressure
+        # difference across it (plus its fan), and the equations are mass conservation at each node.
+        links = [(node_idx.get(d.node_id_1), node_idx.get(d.node_id_2)) for d in ducts]
+        n_nodes = len(node_names)
+        fixed = {node_idx[n.name] for n in ambient}
+        for comp_first in self._components_without_fixed(n_nodes, links, fixed):
+            fixed.add(comp_first)                     # no ambient in this part: pin one node so the system is solvable
+            result.warnings.append(f"Node {node_names[comp_first]!r}: its part of the network has no AMBIENT node; "
+                                   "its pressure is relative to this node.")
+        free = [i for i in range(n_nodes) if i not in fixed]
+        P = np.zeros(n_nodes)
+        Q = [0.0] * len(ducts)
         fan_dp: Dict[int, float] = {}
-        for di, duct in enumerate(ducts):
-            if duct.name in fans:
-                fan_dp[di] = self._fan_pressure(fans[duct.name], Q[di])
 
-        # Hardy-Cross iteration
-        for iteration in range(self._max_iter):
-            max_imbalance = 0.0
-
-            for di in range(n_ducts):
-                duct = ducts[di]
-                n1 = node_idx.get(duct.node_id_1)
-                n2 = node_idx.get(duct.node_id_2)
+        def flows(P):
+            """Duct flows, their derivatives with respect to the pressure difference, and the node imbalances."""
+            F = np.zeros(n_nodes)
+            slopes = [0.0] * len(ducts)
+            for di, (n1, n2) in enumerate(links):
                 if n1 is None or n2 is None:
+                    Q[di] = 0.0
                     continue
+                fan = fans.get(ducts[di].name)
+                Q[di], slopes[di] = self._duct_flow(R[di], P[n1] - P[n2], fan)
+                fan_dp[di] = self._fan_pressure(fan, Q[di]) if fan is not None else 0.0
+                F[n1] -= Q[di]
+                F[n2] += Q[di]
+            return F, slopes
 
-                q = Q[di]
-                dp_resistance = R[di] * q * abs(q)
-                dp_fan = fan_dp.get(di, 0.0)
-                dp_net = dp_resistance - dp_fan
-
-                # Flow correction for this duct
-                denom = 2.0 * R[di] * abs(q) if abs(q) > 1e-12 else 1e-6
-                dQ = -dp_net / denom
-                Q[di] += dQ * 0.5   # under-relaxation
-                max_imbalance = max(max_imbalance, abs(dQ))
-
-            result.iterations = iteration + 1
-            result.max_imbalance = max_imbalance
-            if max_imbalance < self._tol:
+        F, slopes = flows(P)
+        for iteration in range(self._max_iter):
+            imbalance = float(np.max(np.abs(F[free]))) if free else 0.0
+            result.iterations = iteration
+            result.max_imbalance = imbalance
+            if imbalance < self._tol:
                 result.converged = True
                 break
+            J = np.zeros((n_nodes, n_nodes))
+            for di, (n1, n2) in enumerate(links):
+                if n1 is None or n2 is None:
+                    continue
+                k = slopes[di]
+                J[n1, n1] -= k; J[n1, n2] += k
+                J[n2, n1] += k; J[n2, n2] -= k
+            Juu = J[np.ix_(free, free)]
+            try:
+                step = np.linalg.solve(Juu, -F[free])
+            except np.linalg.LinAlgError:
+                step = np.linalg.lstsq(Juu, -F[free], rcond=None)[0]
+            for alpha in (1.0, 0.5, 0.25, 0.1, 0.03):         # backtrack until the imbalance goes down
+                trial = P.copy()
+                trial[free] += alpha * step
+                F_try, slopes_try = flows(trial)
+                if float(np.max(np.abs(F_try[free]))) < imbalance:
+                    break
+            P, F, slopes = trial, F_try, slopes_try
+        else:
+            result.iterations = self._max_iter
+            result.max_imbalance = float(np.max(np.abs(F[free]))) if free else 0.0
+            result.converged = result.max_imbalance < self._tol
+        F, slopes = flows(P)                                   # flows and fan pressures that belong to the final P
 
         if not result.converged:
             result.warnings.append(
@@ -201,10 +170,7 @@ class HvacNetworkSolver:
                 f"(residual={result.max_imbalance:.3e}). Results are approximate."
             )
 
-        # Compute node pressures via BFS from ambient (P=0 at ambient)
-        pressures = self._compute_pressures(
-            node_names, node_idx, ducts, Q, R, fan_dp, ambient
-        )
+        pressures = {nm: float(P[i]) for nm, i in node_idx.items()}
 
         # Assemble result
         for di, duct in enumerate(ducts):
@@ -233,6 +199,66 @@ class HvacNetworkSolver:
         return result
 
     # ── Internal helpers ─────────────────────────────────────────────────────
+
+    def _duct_flow(self, r: float, delta: float, fan: Any) -> Tuple[float, float]:
+        """Flow Q through one duct and dQ/d(delta), from  R Q|Q| = delta + fan(Q)  (delta = P1 - P2). The left side minus the
+        fan curve rises with Q, so the root is found by bracketing and bisection."""
+        def fan_at(q: float) -> float:
+            """Fan pressure; for a flow against the fan the curve is continued with its slope at zero (monotone)."""
+            if fan is None:
+                return 0.0
+            if q >= 0.0:
+                return self._fan_pressure(fan, q)
+            f0 = self._fan_pressure(fan, 0.0)
+            return f0 + q * (self._fan_pressure(fan, 1e-6) - f0) / 1e-6
+
+        def g(q: float) -> float:
+            return r * q * abs(q) - fan_at(q) - delta
+        lo, hi = -1.0, 1.0
+        for _ in range(60):
+            if g(lo) <= 0.0:
+                break
+            lo *= 2.0
+        for _ in range(60):
+            if g(hi) >= 0.0:
+                break
+            hi *= 2.0
+        for _ in range(70):
+            mid = 0.5 * (lo + hi)
+            if g(mid) < 0.0:
+                lo = mid
+            else:
+                hi = mid
+        q = 0.5 * (lo + hi)
+        h = 1e-6 * max(1.0, abs(q))
+        fan_slope = (fan_at(q + h) - fan_at(q)) / h
+        return q, 1.0 / max(2.0 * r * abs(q) - fan_slope, 1e-6)
+
+    @staticmethod
+    def _components_without_fixed(n_nodes: int, links: list, fixed: set) -> List[int]:
+        """First node of every connected part of the network that contains no fixed (ambient) node."""
+        adj: List[List[int]] = [[] for _ in range(n_nodes)]
+        for n1, n2 in links:
+            if n1 is not None and n2 is not None:
+                adj[n1].append(n2)
+                adj[n2].append(n1)
+        seen = set()
+        firsts: List[int] = []
+        for start in sorted(fixed) + list(range(n_nodes)):
+            if start in seen:
+                continue
+            comp, stack = [], [start]
+            seen.add(start)
+            while stack:
+                cur = stack.pop()
+                comp.append(cur)
+                for nb in adj[cur]:
+                    if nb not in seen:
+                        seen.add(nb)
+                        stack.append(nb)
+            if not any(c in fixed for c in comp):
+                firsts.append(min(comp))
+        return firsts
 
     def _compute_resistances(
         self, ducts: list

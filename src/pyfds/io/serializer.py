@@ -25,7 +25,6 @@ Format layout::
 """
 from __future__ import annotations
 
-import io
 import json
 import logging
 import zipfile
@@ -42,6 +41,7 @@ from pyfds.domain.model import (
     WindProfile, Move, HvacFilter, HvacLeakage, HvacAircoil, Smoke3D,
 )
 
+from .atomic import write_project_zip
 from .serializer_compat import legacy_pres as _legacy_pres
 
 logger = logging.getLogger(__name__)
@@ -120,9 +120,7 @@ class Serializer:
             data = self._to_dict(project)
             json_bytes = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
             path = Path(filepath)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                zf.writestr("project.json", json_bytes)
+            write_project_zip(path, json_bytes)         # temp file + os.replace, never half-written
             logger.info("Project serialized to %s", path)
             if not autosave:
                 project.source_path = target
@@ -215,6 +213,8 @@ class Serializer:
             data["disabled_checks"] = list(project.disabled_checks)
         if getattr(project, "number_format", None):
             data["number_format"] = dict(project.number_format)
+        if getattr(project, "fds_version", "latest") not in (None, "", "latest"):
+            data["fds_version"] = str(project.fds_version)
         return data
 
     # ── Editor state (floors / groups / scenarios) ────────────────────────────
@@ -353,9 +353,8 @@ class Serializer:
         return obj.model_dump(exclude_none=True)
 
     def _from_dict(self, data: Dict[str, Any]) -> FdsProject:
-        version = data.get("version", "1.0")
-        if version not in ("1.0", "2.0"):
-            logger.warning("Unknown pyfds version %r — attempting to load anyway", version)
+        if data.get("version", "1.0") not in ("1.0", "2.0"):
+            logger.warning("Unknown pyfds version %r — attempting to load anyway", data.get("version"))
 
         project = FdsProject()
         project.chid  = data.get("chid",  "pyfds_case")
@@ -389,6 +388,7 @@ class Serializer:
         project.head_extra = {str(k): str(v) for k, v in data.get("head_extra", {}).items()}
         project.disabled_checks = [str(n) for n in data.get("disabled_checks", [])]
         project.number_format = dict(data["number_format"]) if data.get("number_format") else None
+        project.fds_version = str(data.get("fds_version") or "latest")
 
         if "editor" in data:
             try:

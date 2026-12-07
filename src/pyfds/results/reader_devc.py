@@ -95,10 +95,10 @@ class DeviceReader:
             columns: List[List[float]] = [[] for _ in range(n_cols)]
 
             for row in data_rows:
-                for i, val in enumerate(row[:n_cols]):
+                for i in range(n_cols):               # a short row is padded with NaN so every column stays aligned
                     try:
-                        columns[i].append(float(val))
-                    except ValueError:
+                        columns[i].append(float(row[i]))
+                    except (ValueError, IndexError):
                         columns[i].append(float("nan"))
 
             time_arr = np.array(columns[0], dtype=float)

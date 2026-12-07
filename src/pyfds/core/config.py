@@ -226,12 +226,13 @@ class FdsConfig:
     def save(self) -> None:
         """Write current state (merged defaults + runtime overrides) to the config file."""
         _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        merged = deepcopy(self._data)
-        merged.update(self._runtime)
-        merged["active_profile"] = self._active_profile
-        merged["profiles"] = {
-            n: p.to_dict() for n, p in self._profiles.items()
-        }
+        with self._lock:                        # a consistent snapshot while worker threads call set()
+            merged = deepcopy(self._data)
+            merged.update(self._runtime)
+            merged["active_profile"] = self._active_profile
+            merged["profiles"] = {
+                n: p.to_dict() for n, p in self._profiles.items()
+            }
         with open(_CONFIG_FILE, "w", encoding="utf-8") as fh:
             json.dump(merged, fh, indent=2)
         logger.info("Config saved to %s", _CONFIG_FILE)

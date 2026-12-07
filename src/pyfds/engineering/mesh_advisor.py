@@ -103,13 +103,13 @@ def recommend_cell_size(
 # ── Poisson-compliance helpers ────────────────────────────────────────────────
 
 def _next_poisson(n: int) -> int:
-    """Return the smallest integer ≥ n of the form 2^a·3^b·5^c·7^d."""
+    """Return the smallest integer ≥ n of the form 2^a·3^b·5^c (what FDS's Poisson solver accepts)."""
     if n <= 1:
         return 1
     candidate = n
     while True:
         m = candidate
-        for p in (2, 3, 5, 7):
+        for p in (2, 3, 5):
             while m % p == 0:
                 m //= p
         if m == 1:

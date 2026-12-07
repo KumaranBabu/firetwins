@@ -150,7 +150,7 @@ class HvacBuilders:
         p.add_entity(Fan(name=name,
                          duct_id=self._str(d, "DUCT_ID", ""),
                          ramp_id=self._str(d, "RAMP_ID") or None,
-                         volume_flow_rate=self._flt(d, "VOLUME_FLOW_RATE")))
+                         volume_flow_rate=self._flt(d, "VOLUME_FLOW") if "VOLUME_FLOW" in d else self._flt(d, "VOLUME_FLOW_RATE")))
 
     def _parse_damper(self, p: FdsProject, d: Dict) -> None:
         name = self._str(d, "ID", f"DAMPER_{len(p.dampers)}")

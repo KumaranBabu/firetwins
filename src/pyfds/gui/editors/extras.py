@@ -1,6 +1,7 @@
 """Type-specific parts of the collection editor (plan step F5): the surface-type selector and live check on Edit
 Surfaces; the Byproducts tab and the pyrolysis calculator on Edit Materials. Mixed into ``EntityCollectionEditor``."""
 from __future__ import annotations
+import logging
 
 from typing import Any, Dict, List, Optional
 
@@ -78,7 +79,7 @@ class EditorExtrasMixin:
         try:
             names |= set(self.api.library.names("species"))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
         return sorted(names)
 
     def _add_byproducts_tab(self, entity: Any, shown: Dict[str, Any], tabs, specs_by_name: Dict[str, Any]) -> None:

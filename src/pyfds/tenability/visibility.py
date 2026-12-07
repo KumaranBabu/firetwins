@@ -65,6 +65,11 @@ MASS_OPTICAL_DENSITY: dict[str, float] = {
 }
 
 
+# Specific extinction coefficient of soot [m2/g]: FDS's default MASS_EXTINCTION_COEFFICIENT is 8700 m2/kg. Use this with
+# an FDS SOOT DENSITY channel. The table above is per gram of FUEL burned and must not be applied to a soot density.
+SOOT_MASS_EXTINCTION: float = 8.7
+
+
 @dataclass(frozen=True)
 class VisibilityResult:
     """Visibility calculation output."""
@@ -116,12 +121,14 @@ def visibility_from_smoke_density(
 
 def visibility_from_fds_soot(
     soot_density_kg_m3: float,
-    D_m: float = MASS_OPTICAL_DENSITY["wood_flaming"],
+    D_m: float = SOOT_MASS_EXTINCTION,
 ) -> VisibilityResult:
     """
     Visibility from FDS SOOT DENSITY output [kg/m³].
 
-    Converts kg/m³ → g/m³ before applying the Jin model.
+    Converts kg/m³ → g/m³ before applying the Jin model. *D_m* is the specific extinction coefficient of soot
+    [m²/g]; the default 8.7 equals FDS's MASS_EXTINCTION_COEFFICIENT of 8700 m²/kg. Pass your model's value if it
+    sets another one. (Values from MASS_OPTICAL_DENSITY are per gram of fuel burned, not per gram of soot.)
     """
     return visibility_from_smoke_density(soot_density_kg_m3 * 1000.0, D_m)
 
@@ -163,7 +170,7 @@ class VisibilityTimeSeries:
 def visibility_timeseries(
     times_s: Sequence[float],
     soot_kg_m3: Sequence[float],
-    D_m: float = MASS_OPTICAL_DENSITY["wood_flaming"],
+    D_m: float = SOOT_MASS_EXTINCTION,
     threshold_luminous: float = 10.0,
     threshold_nonlum:   float = 5.0,
 ) -> VisibilityTimeSeries:
@@ -174,7 +181,7 @@ def visibility_timeseries(
     ----------
     times_s:            Times [s].
     soot_kg_m3:         FDS SOOT DENSITY [kg/m³] at each time.
-    D_m:                Mass optical density [m²/g].
+    D_m:                Specific extinction coefficient of soot [m²/g] (default 8.7 = FDS's 8700 m²/kg).
     threshold_luminous: Visibility threshold for luminous signs [m] (default 10 m).
     threshold_nonlum:   Visibility threshold for non-luminous objects [m] (default 5 m).
 

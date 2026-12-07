@@ -73,6 +73,7 @@ class SimulationRunner:
         self.fds_error: Optional[str] = None      # first ERROR line FDS printed in the last run
         self._thread: Optional[threading.Thread] = None
         self._cancel_event = threading.Event()
+        self.timed_out = False                    # True when the last run was killed by its timeout
         self._paused_pids: List[int] = []         # processes frozen by pause() (the launcher, hydra proxy and the FDS ranks)
         self._paused_since = 0.0
         self._pause_offset = 0.0                  # seconds spent paused: they do not count towards the run's timeout
@@ -115,6 +116,8 @@ class SimulationRunner:
             A complete command line to run instead of the one built from *num_processes*
             (cluster launches pass their own ``mpiexec -machinefile ...``).
         """
+        if self.is_running:
+            raise RuntimeError("a simulation is already running on this runner; wait or cancel it first")
         self._cancel_event.clear()
         abs_input = os.path.abspath(input_file)
         self._input_path = abs_input
@@ -163,6 +166,10 @@ class SimulationRunner:
         self.run(input_file, num_processes, on_complete=_on_complete, **kwargs)
         self.wait()
         return result_box[0] if result_box[0] is not None else -1
+
+    @property
+    def was_cancelled(self) -> bool:
+        return self._cancel_event.is_set()
 
     @property
     def is_paused(self) -> bool:
@@ -234,6 +241,17 @@ class SimulationRunner:
         """End the launcher together with its FDS ranks (see ``runner_kill.kill_tree``); False = use the plain process call."""
         return kill_tree(self._process, getattr(self, "_input_path", ""), force)
 
+    def _watch_deadline(self, process: "subprocess.Popen", deadline: float) -> None:
+        """Kill the run when its timeout passes, even if FDS prints nothing (the stdout loop cannot notice then).
+        Time spent paused does not count, and nothing is killed while the run is paused."""
+        while process.poll() is None and not self._cancel_event.is_set():
+            if not self.is_paused and time.monotonic() - self._pause_offset > deadline:
+                logger.warning("SimulationRunner: timeout reached, killing process")
+                self.timed_out = True
+                self.kill()
+                return
+            time.sleep(0.5)
+
     def wait(self, timeout: Optional[float] = None) -> bool:
         """Block until the runner thread exits. Returns True if it finished."""
         if self._thread:
@@ -295,9 +313,12 @@ class SimulationRunner:
                      source="SimulationRunner")
 
             self._pause_offset, self._paused_pids = 0.0, []
+            self.timed_out = False
             deadline = time.monotonic() + timeout if timeout else None
             fds_error: Optional[str] = None     # FDS exits with code 0 even when it rejects the input file
             self.fds_error = None
+            if deadline:
+                threading.Thread(target=self._watch_deadline, args=(self._process, deadline), daemon=True).start()
 
             # Stream output line by line
             for raw_line in self._process.stdout:
@@ -320,6 +341,7 @@ class SimulationRunner:
 
                 if deadline and time.monotonic() - self._pause_offset > deadline:
                     logger.warning("SimulationRunner: timeout reached, killing process")
+                    self.timed_out = True
                     self.kill()
                     break
 

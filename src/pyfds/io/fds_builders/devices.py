@@ -94,7 +94,14 @@ class DeviceBuilders:
         name = self._str(d, "ID", f"ISOF_{len(p.isofs)}")
         p.add_entity(IsoSurface(name=name,
                                  quantity=self._str(d, "QUANTITY", "TEMPERATURE"),
-                                 value=self._flt(d, "VALUE", 100.0)))
+                                 value=self._first_flt(d, ("VALUE(1)", "VALUE"), 100.0),
+                                 quantity2=self._str(d, "QUANTITY2") or None,
+                                 value2=self._flt(d, "VALUE(2)")))
+
+    def _first_flt(self, d: Dict, keys, default: float) -> float:
+        """The first of *keys* present (all of them are marked as read), else *default*."""
+        found = [self._flt(d, k) for k in keys]
+        return next((v for v in found if v is not None), default)
 
     def _parse_ctrl(self, p: FdsProject, d: Dict) -> None:
         name = self._str(d, "ID", f"CTRL_{len(p.controls)}")

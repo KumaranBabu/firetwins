@@ -246,12 +246,14 @@ class HvacNetworkEditorDialog(QDialog):
         menu.addAction("&Properties...", lambda: self.edit_entity_properties(node_item.node))
         menu.addAction("&Delete", lambda: self._delete_entity(self.api.hvac_nodes, node_item.node))
         menu.exec(screen_pos)
+        menu.deleteLater()
 
     def show_duct_context_menu(self, duct_item: DuctItem, screen_pos) -> None:
         menu = QMenu(self)
         menu.addAction("&Properties...", lambda: self.edit_entity_properties(duct_item.duct))
         menu.addAction("&Delete", lambda: self._delete_entity(self.api.hvac_ducts, duct_item.duct))
         menu.exec(screen_pos)
+        menu.deleteLater()
 
     # ── Auto-layout ──────────────────────────────────────────────────────
 

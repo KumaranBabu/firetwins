@@ -49,6 +49,13 @@ class ToolManager:
         """Call *listener* whenever the active tool, its preview or its state changes (viewport and toolbars both do)."""
         self._listeners.append(listener)
 
+    def unsubscribe(self, listener: Callable[[], None]) -> None:
+        """Stop calling *listener* (a closed panel must not keep receiving tool changes)."""
+        try:
+            self._listeners.remove(listener)
+        except ValueError:
+            pass
+
     def _changed(self) -> None:
         for fn in list(self._listeners):
             fn()

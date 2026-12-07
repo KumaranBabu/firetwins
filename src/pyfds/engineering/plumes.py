@@ -105,6 +105,8 @@ def alpert_detector_r_max(
     Uses the far-field Alpert expression (valid for r/H > 0.18).
     Useful for smoke/heat detector spacing checks per NFPA 72.
     """
+    if H <= 0 or delta_T_threshold <= 0:
+        raise ValueError("H and delta_T_threshold must be > 0")
     q_c = _q_convective(q_kw, chi_r)
     # ΔT_max = 5.38 (Q_c/r)^(2/3) / H  → r = (5.38 Q_c^(2/3) / (H · ΔT))^(3/2)
     r_max = (5.38 * q_c ** (2.0 / 3.0) / (H * delta_T_threshold)) ** 1.5
@@ -241,12 +243,15 @@ def sprinkler_rti(
     -------
     :class:`SprinklerResponseResult`
     """
+    if rti <= 0 or dt <= 0:
+        raise ValueError("rti and dt must be > 0")
     T_link = T_link_initial
     t_act  = None
 
     for i, (T_gas, u_gas) in enumerate(zip(T_gas_series, u_gas_series)):
         u_sqrt = math.sqrt(max(u_gas, 1e-6))
-        dT = (u_sqrt / rti) * (T_gas - T_link) - c_factor * u_sqrt * (T_link - T_link_initial)
+        # Heskestad & Bill: dT/dt = sqrt(u)/RTI * (T_gas - T_link) - C/RTI * (T_link - T_m), C in (m/s)^0.5
+        dT = (u_sqrt / rti) * (T_gas - T_link) - (c_factor / rti) * (T_link - T_link_initial)
         T_link += dT * dt
 
         if T_link >= T_activation and t_act is None:

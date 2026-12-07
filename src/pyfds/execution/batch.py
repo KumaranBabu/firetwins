@@ -230,6 +230,7 @@ class BatchExecutor:
                 base_project = FdsParser().parse(study.base_fds_file)
             except Exception as exc:
                 logger.error("Failed to parse base file: %s", exc)
+                raise ValueError(f"cannot read the base input file {study.base_fds_file!r}: {exc}") from exc
 
         writer = FdsWriter()
         jobs: List[Job] = []
@@ -255,6 +256,9 @@ class BatchExecutor:
                 })
                 continue
 
+            if not self.run_simulations:          # input files only: a written variant counts as done
+                report.completed += 1
+                report.variant_results.append({"name": variant.name, "status": "WRITTEN", "file": str(out_fds)})
             if self.run_simulations:
                 job = Job(
                     fds_filepath=str(out_fds),
@@ -290,11 +294,22 @@ class BatchExecutor:
         return project
 
     def _set_nested(self, obj: Any, path: str, value: Any) -> None:
-        """Apply a dot-separated attribute path like 'params.t_end'."""
+        """Apply a dot-separated attribute path like 'params.t_end' or 'surfaces[0].heat_release_rate'."""
+        def step(o: Any, part: str) -> Any:
+            name, *idx = part.replace("]", "").split("[")
+            o = getattr(o, name) if name else o
+            for i in idx:
+                o = o[int(i)]
+            return o
         parts = path.split(".")
         for part in parts[:-1]:
-            obj = getattr(obj, part)
-        setattr(obj, parts[-1], value)
+            obj = step(obj, part)
+        last = parts[-1]
+        if "[" in last:                       # an indexed final element: replace the list item
+            name, idx = last.replace("]", "").split("[", 1)
+            getattr(obj, name)[int(idx)] = value
+        else:
+            setattr(obj, last, value)
 
     def _run_jobs(self, jobs: List[Job], report: BatchReport,
                   bus, study_name: str) -> None:

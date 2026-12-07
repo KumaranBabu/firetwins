@@ -36,7 +36,7 @@ if _OBF:
     hidden += _plain_imports()
 datas = collect_data_files("pyvista") + collect_data_files("imageio_ffmpeg")
 binaries = []
-# what this build is made from: overlay patches (src/pyfds_boot.py) are only accepted for this exact version
+# what this build is made from: read by src/pyfds_boot.py (base_info: the version shown in Help > About)
 import json, re, sys, time
 _version = re.search(r'^version\s*=\s*"(.+?)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M).group(1)
 _base = Path(SPECPATH) / "pyfds_base.json"

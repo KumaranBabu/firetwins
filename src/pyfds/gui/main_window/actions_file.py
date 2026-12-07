@@ -3,10 +3,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSettings
+from contextlib import contextmanager
+
+from PySide6.QtCore import QSettings, Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog, QFileDialog, QInputDialog, QMessageBox
 
 from pyfds.gui.entity_dialogs import SchemaFormDialog
+
+
+@contextmanager
+def _waiting():
+    """Wait cursor while a project is read or written (the work stays on the GUI thread: the model events it fires update widgets)."""
+    QGuiApplication.setOverrideCursor(Qt.WaitCursor)
+    try:
+        yield
+    finally:
+        QGuiApplication.restoreOverrideCursor()
 
 
 class ActionsFileMixin:
@@ -17,7 +30,8 @@ class ActionsFileMixin:
             self._on_save_as()
             return
         try:
-            self.api.save(self._current_project_path)
+            with _waiting():
+                self.api.save(self._current_project_path)
         except Exception as exc:
             QMessageBox.critical(self, "Save failed", str(exc))
 
@@ -101,7 +115,8 @@ class ActionsFileMixin:
             self._rebuild_recent_menu()
             return
         try:
-            self.api.load(path)
+            with _waiting():
+                self.api.load(path)
         except Exception as exc:
             QMessageBox.critical(self, "Open failed", str(exc))
             return
@@ -133,7 +148,8 @@ class ActionsFileMixin:
         if not path.lower().endswith(".fds"):
             path += ".fds"
         try:
-            self.api.save(path)
+            with _waiting():
+                self.api.save(path)
         except Exception as exc:
             QMessageBox.critical(self, "Export failed", str(exc))
 
@@ -167,7 +183,8 @@ class ActionsFileMixin:
         if not path:
             return
         try:
-            self.api.load(path)
+            with _waiting():
+                self.api.load(path)
         except Exception as exc:
             QMessageBox.critical(self, "Open failed", str(exc))
         else:
@@ -179,7 +196,8 @@ class ActionsFileMixin:
         if not path:
             return
         try:
-            self.api.save(path)
+            with _waiting():
+                self.api.save(path)
         except Exception as exc:
             QMessageBox.critical(self, "Save failed", str(exc))
         else:

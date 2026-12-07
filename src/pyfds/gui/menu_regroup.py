@@ -85,7 +85,7 @@ def regroup(bar: QMenuBar, groups: Sequence[Group]) -> Dict[str, QMenu]:
             continue
         found: List[Tuple[QMenu, QAction]] = []
         for start in starts:
-            match = lambda a: not a.isSeparator() and _plain(a).startswith(start)      # noqa: E731
+            match = lambda a, start=start: not a.isSeparator() and _plain(a).startswith(start)      # noqa: E731
             hit = next(((target, a) for a in target.actions() if match(a)), None)
             if hit is None and opts.get("anywhere"):
                 hit = next(((m, a) for m in _all_menus(bar) if m is not target for a in m.actions()

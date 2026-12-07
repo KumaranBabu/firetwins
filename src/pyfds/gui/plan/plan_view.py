@@ -322,5 +322,6 @@ class PlanView(QGraphicsView):
             super().keyPressEvent(event)
 
     def shutdown(self) -> None:
+        self.tools.unsubscribe(self._on_tool_change)
         for sid in self._subs:
             self.api.unsubscribe(sid)

@@ -128,8 +128,8 @@ class TestNextPoisson:
         for exp in range(1, 10):
             assert _next_poisson(2 ** exp) == 2 ** exp
 
-    def test_prime_7_compliant(self):
-        assert _next_poisson(7) == 7
+    def test_prime_7_is_not_compliant(self):
+        assert _next_poisson(7) == 8          # FDS's Poisson solver takes only 2, 3 and 5 as factors
 
     def test_prime_11_not_compliant(self):
         n = _next_poisson(11)

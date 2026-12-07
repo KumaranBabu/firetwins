@@ -99,9 +99,14 @@ class TestBreSpillPlume:
     def test_formula(self):
         q_kw, W, z = 2000.0, 10.0, 5.0
         q_c = q_kw * 0.70  # chi_r = 0.30
-        expected = 0.36 * (q_c * W) ** (1 / 3) * z
+        expected = 0.36 * (q_c * W ** 2) ** (1 / 3) * z      # BRE / Law: (Q W^2)^(1/3) (z + 0.25 H)
         result = bré_spill_plume(q_kw, W, z)
         assert result.M_dot == pytest.approx(expected, rel=1e-5)
+
+    def test_opening_height_term(self):
+        base = bré_spill_plume(2000.0, W=10.0, z=5.0).M_dot
+        with_h = bré_spill_plume(2000.0, W=10.0, z=5.0, H=4.0).M_dot
+        assert with_h == pytest.approx(base * (5.0 + 0.25 * 4.0) / 5.0, rel=1e-9)
 
     def test_q_c_stored(self):
         result = bré_spill_plume(2000.0, W=10.0, z=5.0, chi_r=0.30)

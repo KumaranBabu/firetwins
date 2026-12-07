@@ -78,6 +78,8 @@ class EventType(Enum):
     # ── Results / post-processing ────────────────────────────────────────────
     RESULTS_INDEXED     = auto()
     RESULTS_LOADED      = auto()
+    HRR_UPDATED         = auto()       # live run: payload = {"time": float, "hrr": float}
+    DEVICE_UPDATED      = auto()       # live run: payload = {"time": float, "devices": {name: value}}
 
     # ── Smokeview ───────────────────────────────────────────────────────────
     SMV_LAUNCHED        = auto()
@@ -272,7 +274,7 @@ class EventBus:
         for sub in targets:
             try:
                 if sub.defer and self._executor:
-                    self._executor.submit(sub.callback, event)
+                    self._executor.submit(self._run_deferred, sub, event)
                 else:
                     sub.callback(event)
             except Exception as exc:
@@ -281,6 +283,14 @@ class EventBus:
                     self.name, sub.id, type(exc).__name__, exc,
                     exc_info=True,
                 )
+
+    def _run_deferred(self, sub, event: Event) -> None:
+        """A deferred subscriber runs in the executor, where nobody sees its Future: log its failure like the synchronous path."""
+        try:
+            sub.callback(event)
+        except Exception as exc:
+            logger.error("EventBus[%s] deferred callback id=%d raised %s: %s", self.name, sub.id, type(exc).__name__, exc,
+                         exc_info=True)
 
     def emit_event(self, event: Event) -> None:
         """Emit a pre-constructed Event envelope (useful for replay/logging)."""

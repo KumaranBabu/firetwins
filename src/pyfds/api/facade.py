@@ -323,7 +323,9 @@ class FdsApi:
         end the run).
         """
         from pyfds.automation.commands import ModifyPropertyCommand
-        self.history.execute(ModifyPropertyCommand(obj, attr, value), coalesce=coalesce)
+        result = self.history.execute(ModifyPropertyCommand(obj, attr, value), coalesce=coalesce)
+        if result is not None and getattr(result, "success", True) is False:
+            raise ValueError(result.message)
 
     def transaction(self, label: str = "transaction", actor: Optional[str] = None):
         """``with api.transaction("Build room", actor="agent"):`` -> ONE undo step."""

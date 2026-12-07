@@ -29,8 +29,6 @@ def main(argv=None) -> int:
             win.sync(True)
         else:
             win.open_results(argv[0])
-    import pyfds_boot
-    pyfds_boot.started_ok()
     splash = getattr(app, "_pyfds_splash", None)
     if splash is not None:
         splash.finish(win)

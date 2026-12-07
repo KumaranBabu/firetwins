@@ -109,7 +109,8 @@ class TestSlurmJobScript:
     def test_cd_to_output_dir(self):
         script = self._gen()
         resolved = str(Path(OUTPUT_DIR).resolve())
-        assert f"cd {resolved}" in script
+        import shlex
+        assert f"cd {shlex.quote(resolved)}" in script
 
 
 # ---------------------------------------------------------------------------

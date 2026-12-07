@@ -44,7 +44,7 @@ class ValidationPanel(QWidget):
         self.tree.clear()
         for r in sorted(report.results, key=lambda r: r.severity.value):
             item = QTreeWidgetItem([r.severity.name.capitalize(), r.message, r.entity_name or "", r.hint or ""])
-            item.setForeground(0, QColor(_COLOURS[r.severity.name]))
+            item.setForeground(0, QColor(_COLOURS.get(r.severity.name, "#555555")))
             item.setData(0, Qt.UserRole, r.entity_name)
             self.tree.addTopLevelItem(item)
         e, w, i = len(report.errors), len(report.warnings), len(report.infos)

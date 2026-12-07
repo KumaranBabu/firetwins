@@ -83,7 +83,6 @@ class MenusToolsHelpMixin:
 
         # About and updates (new)
         import pyfds_boot
-        if not pyfds_boot.store_edition():      # Microsoft Store build: updated only by the Store (no git check, no overlay patches)
+        if not pyfds_boot.store_edition():      # Microsoft Store build: updated only by the Store (no git check)
             help_menu.addAction("&Check for Updates...", self._on_check_updates)
-            help_menu.addAction("Apply &Patch...", self._on_apply_patch)
         help_menu.addAction("&About FireTwins", self._on_about)

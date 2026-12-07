@@ -151,8 +151,11 @@ def addons_dir() -> Path:
     return Path(pyfds_boot.user_dir()) / "addons"
 
 
-def discover_addons(registry: Any = None, directory: Optional[Path] = None) -> int:
+def discover_addons(registry: Any = None, directory: Optional[Path] = None, trust_all: bool = False) -> int:
     """Load add-ons from the entry-point group and the add-ons folder; return how many plug-ins were loaded.
+
+    Files in the folder are executed only when the user approved their exact content (``pyfds.plugins.trust``;
+    the main window asks at start-up). ``trust_all=True`` skips that check (tests, or a folder you control).
 
     Failures are logged and skipped: a broken add-on must never stop the editor from starting.
     """
@@ -166,7 +169,9 @@ def discover_addons(registry: Any = None, directory: Optional[Path] = None) -> i
     try:
         folder = Path(directory) if directory is not None else addons_dir()
         if folder.is_dir():
-            count += loader.load_directory(str(folder))
+            from . import trust
+            approve = None if trust_all else (lambda f: trust.is_trusted(trust.entry_of(f)))
+            count += loader.load_directory(str(folder), approve=approve)
     except Exception as exc:
         logger.error("add-on discovery (folder) failed: %s", exc)
     return count

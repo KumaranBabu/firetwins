@@ -33,7 +33,7 @@ from .fed import (
 )
 from .visibility import (
     SignType,
-    MASS_OPTICAL_DENSITY,
+    MASS_OPTICAL_DENSITY, SOOT_MASS_EXTINCTION,
     VisibilityResult,
     VisibilityTimeSeries,
     visibility_from_extinction,
@@ -58,7 +58,7 @@ __all__ = [
     "fed_co_step", "fed_hcn_step", "fed_o2_step", "fed_heat_step",
     "calculate_fed", "aset_margin",
     # visibility
-    "SignType", "MASS_OPTICAL_DENSITY",
+    "SignType", "MASS_OPTICAL_DENSITY", "SOOT_MASS_EXTINCTION",
     "VisibilityResult", "VisibilityTimeSeries",
     "visibility_from_extinction", "visibility_from_smoke_density",
     "visibility_from_fds_soot", "optical_depth", "transmittance",

@@ -6,7 +6,6 @@ All scene-building logic lives in ``viewport_scene.py`` (pure data, fully unit t
 project mutation, turns mouse and key events into ``Hit`` objects for the active tool (``viewport_input.py``), draws
 the tool's preview (``viewport_preview.py``) and forwards camera-preset/visibility requests to ``api.viewport`` so the
 AI agent and the GUI drive the same camera state.
-
 With the *Select* tool a click selects an object and emits ``entity_picked(manager_attr, entity)`` /
 ``selection_changed``; ``MainWindow`` mirrors that into the project tree. With any other tool the click goes to the
 tool, which creates objects through ``api`` itself (so there are no dialogs while drawing and each drawing is one undo
@@ -19,6 +18,7 @@ platform.** ``window.py`` guards this by checking ``QApplication.instance().plat
 module at all. This widget is therefore verified by a live desktop launch, not the automated test suite.
 """
 from __future__ import annotations
+import logging
 
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -105,7 +105,7 @@ class Viewport3D(ViewportQualityMixin, QWidget):
             from PySide6.QtCore import QSettings
             self.set_antialiasing(str(QSettings("FireTwins", "FireTwins").value("graphics/antialiasing", "off") or "off"))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("antialiasing setting not applied", exc_info=True)
 
     # ── Event-driven refresh ─────────────────────────────────────────────────
 
@@ -172,6 +172,7 @@ class Viewport3D(ViewportQualityMixin, QWidget):
             import pyvista as pv
             from PIL import Image
             img = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
+            cache.pop(next(iter(cache))) if len(cache) >= 16 else None      # bounded: the oldest decoded texture goes first
             cache[data] = pv.Texture(np.asarray(img))
         return cache[data]
 
@@ -182,7 +183,7 @@ class Viewport3D(ViewportQualityMixin, QWidget):
         try:
             p.remove_bounds_axes()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
         bbox = scene_bbox(self._api)
         if state.is_visible(VisibilityFlags.GRID) and bbox is not None:
             p.show_bounds(bounds=bbox, grid="back", location="outer", ticks="outside", color="#8a8f98",

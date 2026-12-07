@@ -33,10 +33,11 @@ class SpatialBuilders:
         no_color = set(self.__dict__.pop("_obst_without_color", []))
         default = next((s for s in project.surfaces
                         if str((s.fds_extra or {}).get("DEFAULT", "")).strip().upper() in (".TRUE.", "T", ".T.", "TRUE")), None)
-        for o in project.obstructions:
-            if default is not None and o.name in names:
+        names = set(names)
+        for i, o in enumerate(project.obstructions):
+            if default is not None and i in names:
                 o.surface_id = default.name
-            if o.name in no_color:                         # FDS draws such an object in its surface's colour
+            if i in no_color:                         # FDS draws such an object in its surface's colour
                 surf = next((s for s in project.surfaces if s.name == o.surface_id), None)
                 if surf is not None and getattr(surf, "rgb", None):
                     o.rgb = tuple(surf.rgb)
@@ -48,9 +49,9 @@ class SpatialBuilders:
         xb = self._parse_xb(d.get("XB", "0,1,0,1,0,1"))
         surf_id = self._str(d, "SURF_ID", "INERT")
         if "SURF_ID" not in d and "SURF_IDS" not in d and "SURF_ID6" not in d:
-            self.__dict__.setdefault("_obst_without_surface", []).append(name)      # takes the DEFAULT surface once all SURFs are read
+            self.__dict__.setdefault("_obst_without_surface", []).append(len(p.obstructions))      # (position, not name: names can repeat) takes the DEFAULT surface once all SURFs are read
         if "COLOR" not in d and "RGB" not in d:
-            self.__dict__.setdefault("_obst_without_color", []).append(name)        # shows its surface's colour (as in FDS)
+            self.__dict__.setdefault("_obst_without_color", []).append(len(p.obstructions))        # shows its surface's colour (as in FDS)
         # SURF_IDS = (top, sides, bottom); SURF_ID6 = one per face. Stored in file order.
         surf_ids = self._str_list(d, "SURF_ID6") or self._str_list(d, "SURF_IDS")
         if surf_ids is not None and len(surf_ids) not in (3, 6):

@@ -275,4 +275,6 @@ class ActionsEditMixin:
         if selected is None:
             return
         attr, entity = selected
-        self._build_entity_context_menu(attr, entity).exec(QCursor.pos())
+        menu = self._build_entity_context_menu(attr, entity)
+        menu.exec(QCursor.pos())
+        menu.deleteLater()                     # the window is its parent: without this every right-click leaks a menu

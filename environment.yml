@@ -29,4 +29,4 @@ dependencies:
       # - netgen-mesher>=6.2       # extra mesh generators
       # - tetgen>=0.6
       # - wildmeshing>=0.4
-      - -e .                       # install pyfds itself from this folder (run the command in E:\firetwins)
+      - -e .                       # install pyfds itself from this folder (run the command in the repository folder)

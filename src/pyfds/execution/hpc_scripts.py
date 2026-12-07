@@ -1,8 +1,25 @@
 """HPC job script generators: Slurm, PBS, LSF."""
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 from typing import List, Optional
+
+
+def _q(value) -> str:
+    """Quote one word for the shell (paths with spaces, and values that came from a user or an agent)."""
+    return shlex.quote(str(value))
+
+
+def _checked_directives(lines) -> List[str]:
+    """Scheduler directives are comment lines; anything else would run as a shell command on the cluster."""
+    out = []
+    for line in lines or []:
+        text = str(line)
+        if "\n" in text or not text.lstrip().startswith("#"):
+            raise ValueError(f"extra directive must be a single '#...' line, got {text!r}")
+        out.append(text)
+    return out
 
 
 class SlurmJobScript:
@@ -56,30 +73,30 @@ class SlurmJobScript:
         lines += [f"#SBATCH --output={out_path}/{stem}_%j.out",
                   f"#SBATCH --error={out_path}/{stem}_%j.err"]
         if extra_directives:
-            lines += extra_directives
+            lines += _checked_directives(extra_directives)
         lines.append("")
         lines.append("# Environment")
-        lines.append(f"mkdir -p {out_path}")
+        lines.append(f"mkdir -p {_q(out_path)}")
 
         if modules:
             lines.append("module purge")
             for mod in modules:
-                lines.append(f"module load {mod}")
+                lines.append(f"module load {_q(mod)}")
 
         if conda_env:
-            lines.append(f"conda activate {conda_env}")
+            lines.append(f"conda activate {_q(conda_env)}")
 
         lines += [
             "",
             "# Run FDS",
-            f"cd {out_path}",
+            f"cd {_q(out_path)}",
         ]
         if n_processes > 1:
             lines.append(
-                f"{mpiexec} -n {n_processes} {fds_binary} {fds_path}"
+                f"{_q(mpiexec)} -n {int(n_processes)} {_q(fds_binary)} {_q(fds_path)}"
             )
         else:
-            lines.append(f"{fds_binary} {fds_path}")
+            lines.append(f"{_q(fds_binary)} {_q(fds_path)}")
 
         return "\n".join(lines) + "\n"
 
@@ -117,22 +134,22 @@ class PbsJobScript:
         if queue:
             lines.append(f"#PBS -q {queue}")
         if extra_directives:
-            lines += extra_directives
+            lines += _checked_directives(extra_directives)
         lines.append("")
-        lines.append(f"mkdir -p {out_path}")
+        lines.append(f"mkdir -p {_q(out_path)}")
 
         if modules:
             lines.append("module purge")
             for mod in modules:
-                lines.append(f"module load {mod}")
+                lines.append(f"module load {_q(mod)}")
 
         lines += [
-            f"cd {out_path}",
+            f"cd {_q(out_path)}",
         ]
         if n_processes > 1:
-            lines.append(f"{mpiexec} -n {n_processes} {fds_binary} {fds_path}")
+            lines.append(f"{_q(mpiexec)} -n {int(n_processes)} {_q(fds_binary)} {_q(fds_path)}")
         else:
-            lines.append(f"{fds_binary} {fds_path}")
+            lines.append(f"{_q(fds_binary)} {_q(fds_path)}")
 
         return "\n".join(lines) + "\n"
 
@@ -168,19 +185,19 @@ class LsfJobScript:
         if queue:
             lines.append(f"#BSUB -q {queue}")
         if extra_directives:
-            lines += extra_directives
+            lines += _checked_directives(extra_directives)
         lines.append("")
-        lines.append(f"mkdir -p {out_path}")
+        lines.append(f"mkdir -p {_q(out_path)}")
 
         if modules:
             lines.append("module purge")
             for mod in modules:
-                lines.append(f"module load {mod}")
+                lines.append(f"module load {_q(mod)}")
 
-        lines += [f"cd {out_path}"]
+        lines += [f"cd {_q(out_path)}"]
         if n_processes > 1:
-            lines.append(f"{mpiexec} -n {n_processes} {fds_binary} {fds_path}")
+            lines.append(f"{_q(mpiexec)} -n {int(n_processes)} {_q(fds_binary)} {_q(fds_path)}")
         else:
-            lines.append(f"{fds_binary} {fds_path}")
+            lines.append(f"{_q(fds_binary)} {_q(fds_path)}")
 
         return "\n".join(lines) + "\n"

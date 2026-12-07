@@ -45,7 +45,7 @@ def check_for_updates(root: Optional[Path] = None, branch: str = "main", timeout
     root = root or repo_root()
     if root is None:
         return UpdateStatus("unknown", "This copy of FireTwins is not a git checkout, so there is nothing to compare "
-                                       "with. Install a newer version, or apply a patch file with Help > Apply Patch.")
+                                       "with. Install a newer version.")
     try:
         local = runner(["git", "rev-parse", "HEAD"], root, timeout).stdout.strip()
         if not local:

@@ -4,6 +4,7 @@ Either way ``self.plotter`` is a usable ``pyvista.Plotter`` (off-screen when the
 scene can always be drawn and saved to an image; only live mouse navigation needs the interactor.
 """
 from __future__ import annotations
+import logging
 
 from typing import Callable, Optional
 
@@ -48,7 +49,7 @@ class ResultsViewport(QWidget):
         try:
             self.plotter.close()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     def make_renderer(self, viewer):
         return make_offscreen_renderer(viewer)

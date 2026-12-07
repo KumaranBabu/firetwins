@@ -1,6 +1,4 @@
-"""Microsoft Store (MSIX) edition: updated only by the Store, so overlay patches and Check for Updates are switched off."""
-import pytest
-
+"""Microsoft Store (MSIX) edition: updated only by the Store, so Check for Updates is switched off."""
 import pyfds_boot
 
 
@@ -16,15 +14,7 @@ def test_package_identity_means_store(monkeypatch):
     assert pyfds_boot.store_edition() is True
 
 
-def test_store_refuses_patches_and_boot_ignores_them(monkeypatch, tmp_path):
-    monkeypatch.setenv("PYFDS_STORE_EDITION", "1")
-    monkeypatch.delenv("PYFDS_NO_PATCH", raising=False)
-    with pytest.raises(pyfds_boot.PatchError, match="Store"):
-        pyfds_boot.apply_patch(tmp_path / "x.pyfdspatch")
-    assert pyfds_boot.boot() == "disabled"
-
-
-def test_store_help_menu_has_no_update_or_patch_entries(monkeypatch, qtbot_or_app=None):
+def test_store_help_menu_has_no_update_entry(monkeypatch, qtbot_or_app=None):
     from PySide6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
     from pyfds.gui.main_window import MainWindow
@@ -41,8 +31,8 @@ def test_store_help_menu_has_no_update_or_patch_entries(monkeypatch, qtbot_or_ap
     monkeypatch.delenv("PYFDS_STORE_EDITION")
     monkeypatch.setattr(pyfds_boot, "package_app_id", lambda: "")
     normal = help_texts()
-    assert "&Check for Updates..." in normal and "Apply &Patch..." in normal
-    assert "&Check for Updates..." not in store and "Apply &Patch..." not in store and "&About FireTwins" in store
+    assert "&Check for Updates..." in normal
+    assert "&Check for Updates..." not in store and "&About FireTwins" in store
 
 
 def test_packaged_user_dir_follows_the_platform(monkeypatch, tmp_path):

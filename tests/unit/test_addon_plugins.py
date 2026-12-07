@@ -69,7 +69,8 @@ def test_a_failing_licence_check_counts_as_invalid():
     assert safe_list(b, "actions") == []
 
 
-def test_discovery_loads_flagged_addon_files_from_a_folder(tmp_path):
+def test_discovery_loads_flagged_addon_files_from_a_folder(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYFDS_USER_DIR", str(tmp_path / "user"))
     (tmp_path / "hello_addon.py").write_text(
         "from pyfds.plugins.addon import AddonBase, LicenceStatus\n"
         "from pyfds.plugins.base import PluginMetadata\n"
@@ -79,8 +80,14 @@ def test_discovery_loads_flagged_addon_files_from_a_folder(tmp_path):
         "    def licence_status(self):\n"
         "        return LicenceStatus('licensed')\n", encoding="utf8")
     (tmp_path / "not_a_plugin.py").write_text("x = 1\n", encoding="utf8")
+    folder = tmp_path
     reg = PluginRegistry()
-    assert discover_addons(reg, tmp_path) >= 1
+    discover_addons(reg, folder)
+    assert "hello-from-folder" not in [a.metadata.name for a in reg.get_addons()]  # not approved yet: never executed
+    from pyfds.plugins import trust
+    trust.trust(folder / "hello_addon.py")
+    reg = PluginRegistry()
+    assert discover_addons(reg, folder) >= 1
     assert "hello-from-folder" in [a.metadata.name for a in reg.get_addons()]      # entry-point add-ons may be present too
 
 

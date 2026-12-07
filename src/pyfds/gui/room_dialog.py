@@ -99,7 +99,7 @@ class RoomDialog(QDialog):
     def openings(self) -> List[Dict[str, Any]]:
         out = []
         for r in range(self.table.rowCount()):
-            cell = lambda c: self.table.item(r, c).text().strip()
+            cell = lambda c, r=r: self.table.item(r, c).text().strip()
             side = cell(0).upper()
             if side not in ("S", "E", "N", "W"):
                 raise ValueError(f"row {r + 1}: wall must be S, E, N or W")

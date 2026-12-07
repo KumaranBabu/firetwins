@@ -15,13 +15,12 @@ CONTACT_EMAIL = "firetwins.pyfds@gmail.com"
 
 
 def about_text() -> str:
-    """Rich text of Help > About: what FireTwins is, its version (and the patch in use), and who to contact."""
+    """Rich text of Help > About: what FireTwins is, its version, and who to contact."""
     import pyfds_boot
     from pyfds import __version__
     base = pyfds_boot.base_info()
     version = base["version"] if base else __version__
-    patch = f" + patch {pyfds_boot.ACTIVE['number']}" if pyfds_boot.STATUS == "active" and pyfds_boot.ACTIVE else ""
-    return (f"<h3>FireTwins {version}{patch}</h3>"
+    return (f"<h3>FireTwins {version}</h3>"
             "<p>A Python-native FDS/Smokeview modeling backend and desktop GUI &mdash; "
             "built on the NIST Fire Dynamics Simulator (FDS).</p>"
             "<p>Free software under the GNU General Public License v3 or later; no warranty. "

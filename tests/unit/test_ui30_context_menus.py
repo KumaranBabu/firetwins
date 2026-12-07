@@ -116,6 +116,9 @@ def test_the_window_listens_to_the_plan_it_creates(api, monkeypatch):
         def exec(self, pos):
             shown.append(pos)
 
+        def deleteLater(self):
+            pass
+
     built = []
     monkeypatch.setattr(win, "_build_view_context_menu", lambda e: built.append(e) or Stub())
     plan = win.show_plan_tab()

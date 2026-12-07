@@ -6,6 +6,7 @@ Every tool is a ``do_*`` method that takes plain values and calls ``api.meshes``
 handlers only ask for the values (``_ask``) and report errors, so the logic can be tested without any dialog.
 """
 from __future__ import annotations
+import logging
 
 import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -125,7 +126,7 @@ class MeshToolsMixin:
                 if axes:
                     lines.append("non-uniform spacing on " + ", ".join(axes))
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("ignored error", exc_info=True)
         return "\n".join(lines)
 
     def _refresh_division(self) -> None:

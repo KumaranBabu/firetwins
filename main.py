@@ -70,22 +70,6 @@ def _splash(title: str):
         return None
 
 
-def _apply_patch(path: str) -> int:
-    """``FireTwins.exe --apply-patch file.pyfdspatch`` (what double-clicking a patch does): check it, store it, say so, exit."""
-    import pyfds_boot
-    from PySide6 import QtCore, QtGui    # noqa: F401  (load these before QtWidgets, as the splash does: QtWidgets alone failed to load in the packaged exe)
-    from PySide6.QtWidgets import QApplication, QMessageBox
-    app = QApplication.instance() or QApplication(sys.argv[:1])
-    try:
-        info = pyfds_boot.apply_patch(path)
-    except pyfds_boot.PatchError as exc:
-        QMessageBox.warning(None, "FireTwins patch not applied", str(exc))
-        return 1
-    QMessageBox.information(None, "FireTwins patch applied", f"Patch {info['number']} is ready ({info['files']} modules).\n"
-                            "It is used the next time FireTwins starts.")
-    return 0
-
-
 def _package_app_id() -> str:
     """MSIX/Store build: the Application id of the tile that started this process ('FireTwins' or 'FireTwinsResults'); '' when not packaged.
     A manifest <Application> cannot carry command-line arguments, so the Results tile is recognised by this id instead of ``--results``."""
@@ -94,9 +78,6 @@ def _package_app_id() -> str:
 
 
 def run() -> int:
-    if len(sys.argv) > 2 and sys.argv[1] == "--apply-patch":
-        return _apply_patch(sys.argv[2])
-    import pyfds_boot
     args = sys.argv[1:]
     results = args[:1] == ["--results"]
     if results:
@@ -105,11 +86,9 @@ def run() -> int:
         results = True
     if results:
         _splash("FireTwins Results")
-        pyfds_boot.boot()                      # an applied patch goes in front of the packaged modules, before pyfds is imported
         from pyfds.gui.results.__main__ import main as results_main
         return results_main(args)
     _splash("FireTwins")
-    pyfds_boot.boot()
     from pyfds.gui.main_window import main
     main()
     return 0

@@ -14,7 +14,9 @@ class ContextMenusMixin:
             view.context_requested.connect(self._on_view_context)
 
     def _on_view_context(self, entity: Optional[tuple], global_pos: Any) -> None:
-        self._build_view_context_menu(entity).exec(global_pos)
+        menu = self._build_view_context_menu(entity)
+        menu.exec(global_pos)
+        menu.deleteLater()
 
     def _build_view_context_menu(self, entity: Optional[tuple]) -> QMenu:
         """Pure construction (no ``exec``) so tests can read the actions. An object under the cursor gets the same menu

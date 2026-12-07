@@ -7,6 +7,8 @@ import threading
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
+from pyfds.core.events import EventType
+
 logger = logging.getLogger(__name__)
 
 
@@ -128,7 +130,7 @@ class LiveMonitor:
                 self.hrr_data.append((t, hrr))
                 if self._on_hrr:
                     self._on_hrr(t, hrr)
-                bus.emit("HRR_UPDATED", {"time": t, "hrr": hrr}, source="LiveMonitor")
+                bus.emit(EventType.HRR_UPDATED, {"time": t, "hrr": hrr}, source="LiveMonitor")
             except (ValueError, IndexError):
                 pass
 
@@ -176,7 +178,7 @@ class LiveMonitor:
                 if devices:
                     if self._on_devices:
                         self._on_devices(t, devices)
-                    bus.emit("DEVICE_UPDATED", {"time": t, "devices": devices},
+                    bus.emit(EventType.DEVICE_UPDATED, {"time": t, "devices": devices},
                              source="LiveMonitor")
             except (ValueError, IndexError):
                 pass

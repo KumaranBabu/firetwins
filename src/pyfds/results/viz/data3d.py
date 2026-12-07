@@ -7,11 +7,14 @@ cell), which needs no extra libraries and gives closed, consistent surfaces.
 """
 from __future__ import annotations
 
-from typing import Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 
 import numpy as np
 
 from .primitives import GridSurface, RectilinearVolume, TriMesh
+
+if TYPE_CHECKING:
+    from scipy.interpolate import RegularGridInterpolator
 
 
 def _interp(vol: RectilinearVolume) -> "RegularGridInterpolator":

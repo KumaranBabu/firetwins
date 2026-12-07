@@ -159,28 +159,29 @@ def generate_hrr_curve(
                   and *t_decay_end* (optional).
     """
     t_rise = time_to_hrr(q_max, growth)
-    t_steady = t_steady or t_rise
+    # *t_steady* is kept for compatibility: the curve is capped at q_max from t_rise on, so it changes nothing.
+    t_dec0 = None if t_decay_start is None else max(t_decay_start, t_rise)    # decay cannot start before the peak
+    t_dec1 = t_decay_end if (t_decay_end is not None and t_dec0 is not None and t_decay_end > t_dec0) else None
 
-    points: List[Tuple[float, float]] = [(0.0, 0.0)]
-    t = dt
-    while t <= t_end:
+    def hrr(t: float) -> float:
         if t <= t_rise:
-            q = t_squared_hrr(t, growth)
-        elif t_decay_start is not None and t >= t_decay_start:
-            if t_decay_end and t_decay_end > t_decay_start:
-                frac = (t - t_decay_start) / (t_decay_end - t_decay_start)
-                q = q_max * max(0.0, 1.0 - frac)
-            else:
-                q = 0.0
-        else:
-            q = q_max
-        points.append((round(t, 2), round(q, 4)))
+            return t_squared_hrr(t, growth)
+        if t_dec0 is None or t < t_dec0:
+            return q_max
+        if t_dec1 is None:
+            return 0.0                              # no end time given: HRR drops to zero at the decay start
+        return q_max * max(0.0, 1.0 - (t - t_dec0) / (t_dec1 - t_dec0))
+
+    # Sample every dt and add the corner points exactly, so the ramp peaks and decays at the stated times.
+    times = {0.0, float(t_end)}
+    t = dt
+    while t < t_end:
+        times.add(round(t, 6))
         t += dt
-
-    if not points or points[-1][0] < t_end:
-        points.append((t_end, 0.0 if (t_decay_end and t_end >= t_decay_end) else q_max))
-
-    return points
+    for corner in (t_rise, t_dec0, t_dec1):
+        if corner is not None and 0.0 < corner <= t_end:
+            times.add(float(corner))
+    return [(round(tt, 2), round(hrr(tt), 4)) for tt in sorted(times)]
 
 
 def hrr_curve_for_fds_ramp(

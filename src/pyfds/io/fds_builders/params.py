@@ -75,9 +75,16 @@ class ParamBuilders:
         if "TURBULENCE_MODEL" in d:
             p.misc.turbulence_model = self._str(d, "TURBULENCE_MODEL")
         if "GVEC" in d:
-            vals = [float(v.strip()) for v in d["GVEC"].split(",")]
+            raw = str(d["GVEC"])
+            try:
+                vals = [float(v) for v in raw.split(",")]
+            except ValueError:
+                vals = []
             if len(vals) == 3:
                 p.misc.gvec = tuple(vals)
+            else:      # keep it as written and say so, instead of dropping it without a word
+                self.warnings.append(f"&MISC GVEC={raw!r} is not three numbers; kept unchanged")
+                p.misc.fds_extra["GVEC"] = raw
         for axis in ("GX", "GY", "GZ"):
             rid = self._str(d, f"RAMP_{axis}")
             if rid: setattr(p.misc, f"ramp_{axis.lower()}", rid)

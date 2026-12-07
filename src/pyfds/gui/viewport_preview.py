@@ -1,6 +1,7 @@
 """Draws a tool's preview (rubber-band boxes and lines) into the plotter (plan step F2). Thin VTK glue: what to draw
 comes from ``Tool.preview()``, which is tested without a display."""
 from __future__ import annotations
+import logging
 
 from typing import Any, List
 
@@ -20,7 +21,7 @@ class PreviewLayer:
             try:
                 self.plotter.remove_actor(name, render=False)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("ignored error", exc_info=True)
         self._names = []
 
     def show(self, preview: Any) -> None:

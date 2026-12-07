@@ -21,9 +21,12 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from pyfds.results.reader_devc import ReaderResult
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +180,7 @@ class SimulationComparator:
 
         def stats(result: object) -> Tuple[float, float]:
             arr = np.asarray(getattr(result, "data", []), dtype=float)
-            return (float(np.max(np.abs(arr))), float(np.mean(arr))) if arr.size else (nan, nan)
+            return (float(np.nanmax(np.abs(arr))), float(np.nanmean(arr))) if np.isfinite(arr).any() else (nan, nan)
 
         if baseline is None or variant is None:          # the run that has the channel keeps its numbers
             present = variant if baseline is None else baseline
@@ -203,10 +206,12 @@ class SimulationComparator:
                 return 0.0 if new == 0.0 else float("inf")
             return (new - ref) / abs(ref) * 100.0
 
-        b_peak = float(np.max(np.abs(b_arr))) if b_arr.size else 0.0
-        v_peak = float(np.max(np.abs(v_arr))) if v_arr.size else 0.0
-        b_mean = float(np.mean(b_arr)) if b_arr.size else 0.0
-        v_mean = float(np.mean(v_arr)) if v_arr.size else 0.0
+        # NaN samples (a gap in a device CSV) are ignored; they must not turn the whole channel into a warning
+        b_ok, v_ok = np.isfinite(b_arr).any(), np.isfinite(v_arr).any()
+        b_peak = float(np.nanmax(np.abs(b_arr))) if b_ok else 0.0
+        v_peak = float(np.nanmax(np.abs(v_arr))) if v_ok else 0.0
+        b_mean = float(np.nanmean(b_arr)) if b_ok else 0.0
+        v_mean = float(np.nanmean(v_arr)) if v_ok else 0.0
 
         peak_diff = _safe_pct(v_peak, b_peak)
         mean_diff = _safe_pct(v_mean, b_mean)

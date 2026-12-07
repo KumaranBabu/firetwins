@@ -22,7 +22,10 @@ import logging
 import os
 import struct
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
+
+if TYPE_CHECKING:
+    from pyfds.domain.model import Geom
 
 logger = logging.getLogger(__name__)
 

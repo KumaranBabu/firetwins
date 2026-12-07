@@ -100,7 +100,20 @@ class ModifyPropertyCommand(Command):
         parts = attr.split(".")
         for part in parts[:-1]:
             obj = getattr(obj, part)
-        setattr(obj, parts[-1], value)
+        name = parts[-1]
+        fields = getattr(type(obj), "model_fields", None)
+        if fields is not None and name in fields:
+            # Check the value against the field's type (rejects t_end='abc', turns '12' into 12.0). Only the type is
+            # checked, not rules that compare fields: an edit and its undo set one field at a time, and an
+            # intermediate state (mesh x_min moved past the old x_max) is legitimate.
+            try:
+                from pydantic import TypeAdapter
+                adapter = TypeAdapter(fields[name].annotation)
+            except Exception:                    # a field type pydantic cannot build an adapter for
+                adapter = None
+            if adapter is not None:
+                value = adapter.validate_python(value)
+        setattr(obj, name, value)
 
     def execute(self) -> CommandResult:
         try:
@@ -118,24 +131,24 @@ class ModifyPropertyCommand(Command):
 
 
 class RenameCommand(Command):
-    """Rename a named entity (changes the ``id`` attribute)."""
+    """Rename a named entity (changes its ``name``; ``id`` is a read-only view of it)."""
 
     def __init__(self, entity: Any, new_name: str) -> None:
         self._entity   = entity
         self._new_name = new_name
-        self._old_name = getattr(entity, "id", "")
+        self._old_name = getattr(entity, "name", "")
         self.description = f"rename {type(entity).__name__} '{self._old_name}' → '{new_name}'"
 
     def execute(self) -> CommandResult:
         try:
-            self._entity.id = self._new_name
+            self._entity.name = self._new_name
             return CommandResult.ok(self.description)
         except Exception as exc:
             return CommandResult.fail(str(exc))
 
     def undo(self) -> CommandResult:
         try:
-            self._entity.id = self._old_name
+            self._entity.name = self._old_name
             return CommandResult.ok(f"Restored name: '{self._old_name}'")
         except Exception as exc:
             return CommandResult.fail(str(exc))

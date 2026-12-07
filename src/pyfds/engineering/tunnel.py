@@ -62,14 +62,18 @@ def critical_velocity(
 
     Parameters
     ----------
-    q_kw:   Total heat release rate [kW].
+    q_kw:   Total heat release rate [kW]; the correlation is evaluated with its convective part, Q_c = Q (1 - chi_r).
     H:      Tunnel height [m].
     A:      Tunnel cross-sectional area [m²].
     T_amb:  Ambient temperature [K].
     chi_r:  Radiative fraction.
-    k_z:    Height factor (1.0 for H ≥ 4 m; NFPA 502 Annex D).
+    k_z:    Multiplier on V_c; use it for the grade (slope) factor K_g of the tunnel (1.0 for a level tunnel).
     """
+    if H <= 0 or A <= 0:
+        raise ValueError("H and A must be > 0")
     q_c = q_kw * (1.0 - chi_r)
+    if q_c <= 0:
+        return CriticalVelocityResult(v_c=0.0, q_kw=q_kw, height=H, area=A, froude_ri=0.0, T_fire=T_amb)
 
     # Initial estimate: simplified (isothermal plume gases)
     v = K_G * k_z * (G * H * q_c / (RHO * CP * T_amb * A)) ** (1.0 / 3.0)
@@ -100,6 +104,8 @@ class BackLayeringResult:
     v_applied: float  # m/s — applied longitudinal velocity
     v_critical: float  # m/s — critical velocity
     suppressed: bool    # True if back-layering is eliminated
+    basis: str = ("scoping estimate only: linear model with an empirical constant (K_back = 15), not a published correlation; "
+                  "it grows without bound as the applied velocity tends to zero")
 
 
 def back_layering_length(
@@ -154,6 +160,7 @@ def bré_spill_plume(
     W: float,
     z: float,
     chi_r: float = 0.30,
+    H: float = 0.0,
 ) -> SpillPlumeResult:
     """
     BRE (Morgan, 1986) horizontal spill-plume mass-flow rate.
@@ -161,16 +168,19 @@ def bré_spill_plume(
     For smoke spilling from a balcony edge of width *W* [m] rising a
     height *z* [m] above the spill edge.
 
-        ṁ = 0.36 · (Q_c · W)^(1/3) · z
+        ṁ = 0.36 · (Q_c · W²)^(1/3) · (z + 0.25 · H)
 
     Parameters
     ----------
     q_kw: Convective heat release rate reaching spill edge [kW].
     W:    Width of spill edge [m].
     z:    Height above spill edge to smoke layer interface [m].
+    H:    Height of the opening / balcony above the fuel [m] (0 when the fire is level with the spill edge).
     """
+    if W < 0 or z < 0 or H < 0:
+        raise ValueError("W, z and H must be >= 0")
     q_c   = q_kw * (1.0 - chi_r)
-    m_dot = 0.36 * (q_c * W) ** (1.0 / 3.0) * z
+    m_dot = 0.36 * (q_c * W * W) ** (1.0 / 3.0) * (z + 0.25 * H)
     return SpillPlumeResult(z=z, M_dot=m_dot, Q_c=q_c, b_spill=W)
 
 
@@ -210,7 +220,7 @@ def smoke_filling_time(
 
     Uses the SFPE / NFPA 92 power-law filling equation (Thomas et al.):
 
-        t = (A_f / (0.071 · Q_c^(1/3))) · ∫ z^(-5/3) dz  from H to z_i
+        t = (ρ · A_f / (0.071 · Q_c^(1/3))) · ∫ z^(-5/3) dz  from H to z_i
 
     Parameters
     ----------
@@ -224,7 +234,10 @@ def smoke_filling_time(
     if q_c <= 0 or z_interface >= H_room:
         return 0.0
     # Integrating dz/dt = -0.071·Qc^(1/3)·z^(5/3) / (ρ·A_f) from H down to z_i:
-    # t = (A_f / (0.071·Qc^(1/3))) · 3/2 · (z_i^(-2/3) − H^(-2/3))
+    # t = (ρ·A_f / (0.071·Qc^(1/3))) · 3/2 · (z_i^(-2/3) − H^(-2/3))
     integral = (3.0 / 2.0) * (z_interface ** (-2.0 / 3.0) - H_room ** (-2.0 / 3.0))
-    t = (A_floor / (0.071 * q_c ** (1.0 / 3.0))) * integral
+    t = (RHO * A_floor / (0.071 * q_c ** (1.0 / 3.0))) * integral
     return max(0.0, t)
+
+
+bre_spill_plume = bré_spill_plume        # ASCII name for the same function (easier to type and import)

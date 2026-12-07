@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEventLoop, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QDockWidget, QLabel, QMainWindow
 
@@ -101,7 +101,7 @@ class MainWindow(
         splash = getattr(app, "_pyfds_splash", None)
         if splash is not None:
             splash.showMessage(text, Qt.AlignBottom | Qt.AlignLeft, QColor(200, 205, 215))
-            app.processEvents()
+            app.processEvents(QEventLoop.ExcludeUserInputEvents)      # no clicks or keys into a half-built window
 
     def __init__(self, api: Optional[FdsApi] = None) -> None:
         super().__init__()
@@ -204,7 +204,16 @@ class MainWindow(
         bar.addAction(self._validate_action)
         bar.addAction(self._run_action)
 
+    def _sync_undo_redo(self) -> None:
+        """Grey Undo / Redo out when there is nothing to undo / redo."""
+        history = self.api.history
+        for name, check in (("_undo_action", "can_undo"), ("_redo_action", "can_redo")):
+            action = getattr(self, name, None)
+            if action is not None and hasattr(history, check):
+                action.setEnabled(bool(getattr(history, check)()))
+
     def _on_status_event(self, event) -> None:
+        self._sync_undo_redo()
         self._refresh_status()
         self._sync_shell_bars()
         view = getattr(self, "_record_view", None)

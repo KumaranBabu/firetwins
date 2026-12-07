@@ -143,6 +143,7 @@ class FdsWriterGeometryMixin:
         else:                               d["SURF_ID"]     = obj.surf_id
         if obj.is_terrain:                  d["IS_TERRAIN"]  = obj.is_terrain
         if obj.binary_file:                 d["BINARY_FILE"] = obj.binary_file
+        if obj.read_binary:                 d["READ_BINARY"] = True
         if obj.move_id:                     d["MOVE_ID"]     = obj.move_id
         # Inline vertex and face arrays
         if obj.verts:

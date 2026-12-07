@@ -27,12 +27,13 @@ class Mesh(FdsEntity):
     priority: Optional[int] = None
     description: str = ""       # free text for the user; never written to FDS
 
-    @field_validator("x_max")
+    @field_validator("x_max", "y_max", "z_max")
     @classmethod
-    def check_x_bounds(cls, v, info):
-        xmin = info.data.get("x_min", float("-inf"))
-        if v <= xmin:
-            raise ValueError(f"x_max ({v}) must be > x_min ({xmin})")
+    def check_bounds(cls, v, info):
+        lo_name = info.field_name.replace("_max", "_min")
+        lo = info.data.get(lo_name, float("-inf"))
+        if v <= lo:
+            raise ValueError(f"{info.field_name} ({v}) must be > {lo_name} ({lo})")
         return v
 
 

@@ -22,7 +22,22 @@ def read_progress(out_file: Path, t_end: float) -> Tuple[float, str]:
     """(simulated seconds so far, state) where state is ``waiting``, ``running``, ``done`` or ``failed``."""
     if not out_file.exists():
         return 0.0, "waiting"
-    return progress_from_text(out_file.read_text(encoding="utf-8", errors="replace"), t_end)
+    return progress_from_text(read_tail(out_file), t_end)
+
+
+_TAIL_BYTES = 256 * 1024
+
+
+def read_tail(path: Path, nbytes: int = _TAIL_BYTES) -> str:
+    """The last *nbytes* of a text file (the whole file when it is smaller), so a monitor tick on a run with a
+    100 MB .out file does not re-read all of it on the GUI thread."""
+    with open(path, "rb") as fh:
+        fh.seek(0, 2)
+        size = fh.tell()
+        fh.seek(max(0, size - nbytes))
+        data = fh.read()
+    text = data.decode("utf-8", errors="replace")
+    return text if size <= nbytes else text.split("\n", 1)[-1]        # drop the cut first line
 
 
 def progress_from_text(text: str, t_end: float) -> Tuple[float, str]:
@@ -202,7 +217,7 @@ class _MonitorBody:
         self.refresh()
 
     def refresh(self) -> None:
-        text = self.out_file.read_text(encoding="utf-8", errors="replace") if self.out_file.exists() else None   # read once per tick
+        text = read_tail(self.out_file) if self.out_file.exists() else None        # only the tail, once per tick
         t, self.state = progress_from_text(text, self.t_end) if text is not None else (0.0, "waiting")
         frac = 0.0 if self.t_end <= 0 else min(t / self.t_end, 1.0)
         self.bar.setValue(int(frac * 1000))

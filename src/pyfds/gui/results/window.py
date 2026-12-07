@@ -5,6 +5,7 @@ turns clicks into those calls and redraws. Errors from the API are shown in a me
 """
 from __future__ import annotations
 
+import logging
 import time
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -140,6 +141,7 @@ class ResultsWindow(ResultsLayoutMixin, ResultsAnalysisMixin, ResultsWindowRecor
                 self.statusBar().showMessage(f"Smoke took {slow:.1f} s to draw: using the compatibility smoke renderer for smooth playback")
                 self.draw()
         except Exception as exc:
+            logging.getLogger(__name__).exception("results viewer: could not draw the frame")
             self.statusBar().showMessage(f"Could not draw: {exc}")
 
     # -- selecting in the 3D view ------------------------------------------------------------------------------

@@ -43,6 +43,7 @@ Example::
 """
 from __future__ import annotations
 
+import hashlib
 import importlib
 import importlib.util
 import logging
@@ -51,6 +52,7 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Type
 
+from .declare import _declares_plugin
 from .base import (
     PluginBase, PluginMetadata,
     ValidationPlugin, WriterPlugin, ParserPlugin,
@@ -240,7 +242,7 @@ class PluginLoader:
 
     # ── Directory loading ─────────────────────────────────────────────────────
 
-    def load_directory(self, directory: str, *, recursive: bool = False) -> int:
+    def load_directory(self, directory: str, *, recursive: bool = False, approve=None) -> int:
         """
         Scan *directory* for Python plugin files/packages and load them.
 
@@ -255,6 +257,8 @@ class PluginLoader:
             Directory to scan.
         recursive : bool
             If True, also scan sub-directories.
+        approve : callable, optional
+            ``approve(py_file) -> bool``; a rejected file is never executed.
 
         Returns
         -------
@@ -271,14 +275,14 @@ class PluginLoader:
         for py_file in sorted(dir_path.glob(pattern)):
             if py_file.name.startswith("_"):
                 continue
-            if self._load_file(py_file):
+            if (approve is None or approve(py_file)) and self._load_file(py_file):
                 count += 1
 
         # Also check sub-packages (directories with __init__.py)
         init_pattern = "**/__init__.py" if recursive else "*/__init__.py"
         for init_file in sorted(dir_path.glob(init_pattern)):
             pkg_dir = init_file.parent
-            if self._load_package(pkg_dir):
+            if (approve is None or approve(init_file)) and self._load_package(pkg_dir):
                 count += 1
 
         logger.info("PluginLoader: loaded %d plugins from %s", count, directory)
@@ -286,7 +290,10 @@ class PluginLoader:
 
     def _load_file(self, py_file: Path) -> bool:
         """Import a single .py file as a plugin module. Return True on success."""
-        module_name = f"_pyfds_plugin_{py_file.stem}"
+        if not _declares_plugin(py_file):
+            return False        # not flagged as a plugin: never executed
+        # unique per path, so same-named files in different folders do not replace each other
+        module_name = f"_pyfds_plugin_{py_file.stem}_{hashlib.sha1(str(py_file.resolve()).encode()).hexdigest()[:10]}"
         try:
             spec = importlib.util.spec_from_file_location(module_name, py_file)
             if spec is None or spec.loader is None:
@@ -296,7 +303,8 @@ class PluginLoader:
             spec.loader.exec_module(module)
 
             if not getattr(module, "PYFDS_PLUGIN", False):
-                return False   # not flagged as a plugin
+                sys.modules.pop(module_name, None)
+                return False
 
             # Try register() function first
             if hasattr(module, "register") and callable(module.register):
@@ -319,6 +327,7 @@ class PluginLoader:
 
         except Exception as exc:
             logger.error("PluginLoader: failed to load %s: %s", py_file, exc)
+        sys.modules.pop(module_name, None)             # a rejected or failed module must not stay importable
         return False
 
     def _load_package(self, pkg_dir: Path) -> bool:

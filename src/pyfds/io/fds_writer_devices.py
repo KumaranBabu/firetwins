@@ -50,8 +50,8 @@ class FdsWriterDevicesMixin:
         if obj.quantity2:                   d["QUANTITY2"]     = obj.quantity2
         if obj.duct_id:                     d["DUCT_ID"]       = obj.duct_id
         # P0 fixes
-        if getattr(obj, "initial_state", None) is not None:      d["INITIAL_STATE"]      = obj.initial_state
-        if getattr(obj, "trip_direction", None) is not None:     d["TRIP_DIRECTION"]     = obj.trip_direction
+        if getattr(obj, "initial_state", False):                   d["INITIAL_STATE"]      = True            # the FDS default is .FALSE.
+        if getattr(obj, "trip_direction", 1) not in (None, 1):      d["TRIP_DIRECTION"]     = obj.trip_direction   # the FDS default is 1
         if getattr(obj, "spatial_statistic", None):              d["SPATIAL_STATISTIC"]  = obj.spatial_statistic
         if getattr(obj, "points", None) is not None:             d["POINTS"]             = obj.points
         # VD_TO_VD and SMOOTHED_DATA are not FDS keywords (FDS stops with ERROR 101); smoothing is TEMPORAL_STATISTIC='SMOOTHED'
@@ -102,6 +102,7 @@ class FdsWriterDevicesMixin:
     def _write_isof(self, obj: IsoSurface) -> str:
         # &ISOF has no ID (FDS 6.10 rejects it) and takes VALUE(1), VALUE(2) ...; the name is editor-side only
         d: Dict[str, Any] = {"QUANTITY": obj.quantity, "VALUE(1)": obj.value}
+        if obj.value2 is not None: d["VALUE(2)"] = obj.value2
         if obj.quantity2:          d["QUANTITY2"] = obj.quantity2
         return _nl("ISOF", d)
 

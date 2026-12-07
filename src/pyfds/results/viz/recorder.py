@@ -131,8 +131,13 @@ class LiveRecorder:
         encoded, error = self._ffmpeg is not None and self.frames > 0, ""
         if self._proc is not None:
             self._proc.stdin.close()
-            error = self._proc.stderr.read().decode(errors="replace")
-            encoded = self._proc.wait() == 0
+            try:
+                encoded = self._proc.wait(timeout=300) == 0       # a hung encoder must not block for ever
+            except subprocess.TimeoutExpired:
+                self._proc.kill()
+                self._proc.wait()
+                encoded, error = False, "ffmpeg did not finish within 5 minutes and was stopped. "
+            error += self._proc.stderr.read().decode(errors="replace")
             self._proc = None
             if not encoded:
                 raise RuntimeError(f"ffmpeg could not write the movie: {error.strip()}")

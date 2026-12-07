@@ -76,12 +76,19 @@ def n_percent_interface(
     T_max  = max(temperatures)
     T_thr  = T_amb + (N / 100.0) * (T_max - T_amb)
 
+    if T_max - T_amb < 1.0:
+        # No measurable temperature rise: there is no smoke layer. The interface sits at the ceiling.
+        return LayerHeightResult(z_interface=heights[-1], T_interface=T_thr, T_upper=T_amb, T_lower=T_amb,
+                                 layer_depth=0.0, method=f"N-percent (N={N}, no layer)")
+
     # Scan from top downward; interface is where T drops below T_thr
     h_ceil = heights[-1]
     z_int  = heights[0]   # default: interface at floor (worst case)
 
+    crossed = False
     for i in range(len(heights) - 1, 0, -1):
         if temperatures[i] >= T_thr and temperatures[i - 1] < T_thr:
+            crossed = True
             # Linear interpolation
             dT = temperatures[i] - temperatures[i - 1]
             dz = heights[i]      - heights[i - 1]
@@ -92,6 +99,8 @@ def n_percent_interface(
             break
         elif temperatures[i] >= T_thr:
             z_int = heights[i]
+    if not crossed and temperatures[0] >= T_thr:
+        z_int = heights[0]            # every thermocouple is in the layer: smoke reaches the floor
 
     # Upper/lower layer averages
     T_upper_vals = [t for h, t in zip(heights, temperatures) if h >= z_int]

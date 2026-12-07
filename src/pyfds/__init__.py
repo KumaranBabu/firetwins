@@ -224,7 +224,7 @@ from pyfds.tenability import (
 # Old flat-module names that tests / existing code may import
 try:
     # Old attribute aliases for v0.2.0 names
-    Layer            = Material          # v0.2.0 had Material with nested layers
+    # (the v0.2.0 alias Layer = Material was removed: it replaced the real Layer class imported above)
     SmvScriptBuilder = SsfScriptBuilder  # renamed in v0.3.0
 
     # Old validator class (delegated to ValidationEngine)

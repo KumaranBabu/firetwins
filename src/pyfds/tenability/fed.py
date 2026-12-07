@@ -76,6 +76,7 @@ def fed_co_step(ppm_co: float, dt_min: float, pct_co2: float = 0.0) -> float:
     dt_min:  Exposure duration [min].
     pct_co2: CO₂ concentration [%v/v] — used for hyperventilation factor.
     """
+    ppm_co = max(0.0, ppm_co)           # FDS CSV channels carry small negative noise; a negative base would give a complex number
     base = (ppm_co ** _CO_COEFF * dt_min) / _CO_DENOM
     return base * _hv_co2_factor(pct_co2)
 
@@ -92,7 +93,7 @@ def fed_hcn_step(ppm_hcn: float, dt_min: float, pct_co2: float = 0.0) -> float:
     """
     if ppm_hcn <= 0:
         return 0.0
-    rate = max(0.0, math.exp(ppm_hcn / _HCN_SCALE) / _HCN_RATE - _HCN_OFFSET)
+    rate = max(0.0, math.exp(min(ppm_hcn / _HCN_SCALE, 700.0)) / _HCN_RATE - _HCN_OFFSET)   # 700 keeps exp() finite
     return rate * dt_min * _hv_co2_factor(pct_co2)
 
 
@@ -175,6 +176,13 @@ def calculate_fed(
     :class:`FEDResult`
     """
     n = len(times_s)
+    if n == 0:
+        return FEDResult(times=[], fed_co=[], fed_hcn=[], fed_o2=[], fed_heat=[], fed_total=[],
+                         t_incapacitation=None, t_lethality=None, max_fed=0.0)
+    for name, arr in (("co_ppm", co_ppm), ("o2_pct", o2_pct), ("hcn_ppm", hcn_ppm),
+                      ("co2_pct", co2_pct), ("temp_c", temp_c)):
+        if arr is not None and len(arr) != n:
+            raise ValueError(f"{name} has {len(arr)} values but times_s has {n}")
     f_co   = [0.0] * n
     f_hcn  = [0.0] * n
     f_o2   = [0.0] * n
@@ -191,10 +199,10 @@ def calculate_fed(
         dt_min = dt_s / 60.0
 
         c_co   = co_ppm[i]
-        c_o2   = o2_pct[i]  if o2_pct  else 20.9
-        c_hcn  = hcn_ppm[i] if hcn_ppm else 0.0
-        c_co2  = co2_pct[i] if co2_pct else 0.0
-        t_gas  = temp_c[i]  if temp_c  else 20.0
+        c_o2   = o2_pct[i]  if o2_pct is not None else 20.9
+        c_hcn  = hcn_ppm[i] if hcn_ppm is not None else 0.0
+        c_co2  = co2_pct[i] if co2_pct is not None else 0.0
+        t_gas  = temp_c[i]  if temp_c is not None else 20.0
 
         cum_co   += fed_co_step(c_co, dt_min, c_co2)
         cum_hcn  += fed_hcn_step(c_hcn, dt_min, c_co2)

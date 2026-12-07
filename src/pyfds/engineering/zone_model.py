@@ -86,7 +86,8 @@ def two_layer_zone_model(
 
     Notes
     -----
-    The interface height is solved from the plume entrainment equation:
+    The interface height is an empirical estimate (a Zukoski-type quasi-steady filling fraction); the plume entrainment
+    equation then gives the mass flow at that height:
 
         m_p(z) = 0.071 · Q_c^(1/3) · (z - z_0)^(5/3)   [kg/s]
 
@@ -130,27 +131,9 @@ def two_layer_zone_model(
         dz = max(0.01, z - z0)
         return 0.071 * (Q_c ** (1.0 / 3.0)) * (dz ** (5.0 / 3.0))
 
-    # Newton iteration on energy balance: m_p * cp * (T_u - T_amb) = Q_net
-    for _ in range(50):
-        m_p = plume_mass_flow(z_int)
-        if m_p <= 0:
-            break
-        T_u = T_amb + Q_net / (m_p * _CP)
-        # Volume of upper layer at T_u
-        rho_u = _RHO0 * T_amb / T_u
-        vol_u = A * (H - z_int)
-        # Mass of upper layer
-        m_u = rho_u * vol_u
-        # Revised interface: where rho_u * vol_u equals accumulated plume mass
-        # Adjust z_int so that mass conservation is satisfied.
-        # Simple update: z_int moves up if T_u is very hot (buoyancy pushes layer up).
-        z_int_new = H - m_u / (rho_u * A)
-        z_int_new = max(0.02 * H, min(0.98 * H, z_int_new))
-        if abs(z_int_new - z_int) < 1e-4:
-            z_int = z_int_new
-            break
-        z_int = 0.7 * z_int + 0.3 * z_int_new  # damped update
-
+    # The interface height is the empirical estimate above (Zukoski-type filling fraction). The plume mass flow
+    # and the upper-layer temperature follow from it. (An earlier 'iteration' here reduced to z_int = z_int and
+    # never changed the result, so it was removed.)
     m_plume = plume_mass_flow(z_int)
     T_upper = T_amb + (Q_net / (m_plume * _CP)) if m_plume > 0 else T_amb
 

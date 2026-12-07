@@ -1,5 +1,6 @@
 """SceneAdapter: skybox, jitter and annotations."""
 from __future__ import annotations
+import logging
 
 import numpy as np
 import pyvista as pv
@@ -15,7 +16,7 @@ class SceneAdapterExtrasMixin:
         try:
             pl.remove_environment_texture()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
         if sb.kind == "none" or not sb.show:
             return "none"
         try:

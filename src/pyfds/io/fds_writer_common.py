@@ -12,6 +12,11 @@ def _fds_bool(v: bool) -> str:
     return ".TRUE." if v else ".FALSE."
 
 
+def _quote(text: str) -> str:
+    """Wrap *text* in single quotes, doubling any embedded quote (FDS reads ``''`` inside a string as one quote)."""
+    return "'" + text.replace("'", "''") + "'"
+
+
 def _fmt(v: Any) -> str:
     """Format any Python value as a Fortran namelist token."""
     if isinstance(v, bool):
@@ -22,14 +27,16 @@ def _fmt(v: Any) -> str:
             if isinstance(item, bool):
                 parts.append(_fds_bool(item))
             elif isinstance(item, str):
-                parts.append(f"'{item}'" if not item.startswith("'") else item)
+                parts.append(_quote(item) if not item.startswith("'") else item)
             elif isinstance(item, float):
                 parts.append(_fmt_float(item))
             else:
                 parts.append(str(item))
         return ",".join(parts)
     if isinstance(v, str):
-        return f"'{v}'" if not (v.startswith("'") or v.startswith(".")) else v
+        if v.startswith("'") or v.upper() in (".TRUE.", ".FALSE."):
+            return v                                 # already a token (pre-quoted text or a logical)
+        return _quote(v)
     if isinstance(v, float):
         return _fmt_float(v)
     return str(v)

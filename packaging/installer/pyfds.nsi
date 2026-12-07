@@ -117,14 +117,6 @@ Section "Open .pyfdsv files with ${APP} Results" SecAssoc
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
-Section "Open .pyfdspatch files with ${APP} (apply a patch by double-click)" SecPatch
-  WriteRegStr HKCU "Software\Classes\.pyfdspatch" "" "FireTwins.Patch.File"
-  WriteRegStr HKCU "Software\Classes\FireTwins.Patch.File" "" "FireTwins patch"
-  WriteRegStr HKCU "Software\Classes\FireTwins.Patch.File\DefaultIcon" "" "$INSTDIR\pyfds.ico"
-  WriteRegStr HKCU "Software\Classes\FireTwins.Patch.File\shell\open\command" "" '"$INSTDIR\FireTwins.exe" --apply-patch "%1"'
-  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
-SectionEnd
-
 !ifdef FDS_DIR
 Section /o "FDS and Smokeview solver" SecFds
   SetOutPath "$INSTDIR\fds_smv"
@@ -135,14 +127,12 @@ SectionEnd
 LangString DESC_Main ${LANG_ENGLISH} "The FireTwins model editor and results viewer with their own Python runtime."
 LangString DESC_Start ${LANG_ENGLISH} "Start menu entries for FireTwins, FireTwins Results and the uninstaller."
 LangString DESC_Desktop ${LANG_ENGLISH} "An icon on your desktop."
-LangString DESC_Patch ${LANG_ENGLISH} "Double-clicking a .pyfdspatch file applies that patch to FireTwins."
 LangString DESC_Assoc ${LANG_ENGLISH} "Double-clicking a .pyfdsv file opens it in FireTwins Results."
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} $(DESC_Main)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecStart} $(DESC_Start)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} $(DESC_Desktop)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecAssoc} $(DESC_Assoc)
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecPatch} $(DESC_Patch)
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"

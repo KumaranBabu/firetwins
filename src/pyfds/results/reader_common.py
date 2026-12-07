@@ -17,6 +17,8 @@ def _read_record(fh) -> bytes:
     if len(len_bytes) < 4:
         raise EOFError("Fortran record: unexpected EOF reading leading marker")
     length = struct.unpack("<i", len_bytes)[0]
+    if length < 0:
+        raise EOFError(f"Fortran record: corrupt record length {length}")
     data = fh.read(length)
     if len(data) < length:
         raise EOFError(f"Fortran record: expected {length} bytes, got {len(data)}")

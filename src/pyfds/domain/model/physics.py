@@ -186,6 +186,8 @@ class Ramp(FdsEntity):
         return self
 
     def add_point(self, t: float, f: float) -> None:
+        if self.times and t <= self.times[-1]:
+            raise ValueError(f"Ramp times must be strictly increasing (new t={t} <= last t={self.times[-1]})")
         self.times.append(t)
         self.values.append(f)
 

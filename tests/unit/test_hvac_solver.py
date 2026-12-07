@@ -115,7 +115,8 @@ class TestSimpleNetwork:
         result = HvacNetworkSolver(self._make_simple()).solve()
         dr = result.duct("DUCT1")
         assert dr is not None
-        assert abs(dr.flow_rate) > 0
+        assert dr.flow_rate == pytest.approx(0.0, abs=1e-6)      # a dead end carries no steady flow (mass conservation)
+        assert result.node("ROOM").pressure == pytest.approx(0.0, abs=1e-3)
 
     def test_positive_reynolds(self):
         result = HvacNetworkSolver(self._make_simple()).solve()
@@ -134,7 +135,7 @@ class TestSimpleNetwork:
 
 class TestFanNetwork:
     def _make_fan_network(self, max_pressure=200.0):
-        nodes = [_node("ATM", ambient=True), _node("SUPPLY", ambient=False)]
+        nodes = [_node("ATM", ambient=True), _node("SUPPLY", ambient=True)]       # through flow: a dead end carries none
         ducts = [_duct("SUPPLY_DUCT", "ATM", "SUPPLY")]
         fans  = [_fan("SUPPLY_DUCT", max_pressure=max_pressure, max_flow=2.0)]
         return _project(nodes, ducts, fans)
@@ -301,8 +302,9 @@ class TestNonConvergence:
     def test_non_convergence_warning(self):
         nodes = [_node("A", ambient=True), _node("B")]
         ducts = [_duct("D", "A", "B")]
+        fans = [_fan("D", max_pressure=200.0, max_flow=2.0)]
         result = HvacNetworkSolver(
-            _project(nodes, ducts), max_iter=1, tol=1e-15
+            _project(nodes, ducts, fans), max_iter=1, tol=1e-15
         ).solve()
         assert not result.converged
         assert any("converge" in w.lower() for w in result.warnings)
@@ -345,3 +347,18 @@ class TestSummary:
         result = HvacNetworkSolver(_project(nodes, ducts)).solve()
         assert result.node("A") is not None
         assert result.node("MISSING") is None
+
+
+class TestMassConservation:
+    def test_loop_network_balances_every_node(self):
+        # ATM -> A, A -> B (two parallel ducts of different size), B -> ATM2: what enters A must leave A, and the same at B
+        nodes = [_node("ATM", ambient=True), _node("A"), _node("B"), _node("ATM2", ambient=True)]
+        ducts = [_duct("IN", "ATM", "A"), _duct("P1", "A", "B", diameter=0.3), _duct("P2", "A", "B", diameter=0.6),
+                 _duct("OUT", "B", "ATM2")]
+        fans = [_fan("IN", max_pressure=300.0, max_flow=3.0)]
+        r = HvacNetworkSolver(_project(nodes, ducts, fans)).solve()
+        q = {d.duct_name: d.flow_rate for d in r.ducts}
+        assert r.converged
+        assert q["IN"] == pytest.approx(q["P1"] + q["P2"], abs=1e-4)
+        assert q["OUT"] == pytest.approx(q["P1"] + q["P2"], abs=1e-4)
+        assert q["P2"] > q["P1"] > 0                      # the wider duct takes more

@@ -87,6 +87,8 @@ def win(app, monkeypatch):
 def plan_ids():
     """The ``V-nn`` ids in the first column of the handbook's tables (needs python-docx)."""
     docx = pytest.importorskip("docx")
+    if not PLAN.exists():
+        pytest.skip(f"{PLAN} is not part of this checkout (the handbook is kept outside git)")
     found = set()
     for table in docx.Document(str(PLAN)).tables:
         for row in table.rows:

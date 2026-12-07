@@ -46,6 +46,23 @@ class PluginManager:
         from pyfds.plugins.addon import discover_addons
         return discover_addons()
 
+    def addons_folder(self) -> str:
+        """The user add-ons folder (``<user data>/addons``)."""
+        from pyfds.plugins.addon import addons_dir
+        return str(addons_dir())
+
+    def untrusted_addons(self) -> List[str]:
+        """Add-on files/packages in the add-ons folder that the user has not approved (or that changed since)."""
+        from pyfds.plugins import trust
+        return [str(p) for p in trust.untrusted_entries(self.addons_folder())]
+
+    def trust_addons(self, paths: List[str]) -> None:
+        """Remember the user's approval of these add-ons (by content fingerprint)."""
+        from pathlib import Path
+        from pyfds.plugins import trust
+        for p in paths:
+            trust.trust(Path(p))
+
     def addons(self) -> List[Any]:
         from pyfds.plugins.loader import get_registry
         return get_registry().get_addons()

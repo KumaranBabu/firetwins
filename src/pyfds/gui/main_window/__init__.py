@@ -29,8 +29,6 @@ def main() -> None:
     window.restore_saved_layout()
     window.restore_keymap()            # shortcuts changed in Help > Keyboard Shortcuts
     window.showMaximized()             # always start as large as the screen allows; the saved geometry is what "restore down" returns to
-    import pyfds_boot
-    pyfds_boot.started_ok()            # a patched start that got this far is good
     splash = getattr(app, "_pyfds_splash", None)       # drawn by main.py while the libraries loaded
     if splash is not None:
         splash.finish(window)

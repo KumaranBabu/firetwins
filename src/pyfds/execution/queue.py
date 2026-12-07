@@ -46,6 +46,9 @@ class _QueueEntry:
         return (self.priority, self.seq) < (other.priority, other.seq)
 
 
+_MAX_STDOUT_LINES = 5000
+
+
 class JobQueue:
     """
     Priority-based simulation job queue backed by a thread-pool executor.
@@ -221,19 +224,31 @@ class JobQueue:
 
             def _line(line: str, _job=job) -> None:
                 _job.stdout_lines.append(line)
+                if len(_job.stdout_lines) > _MAX_STDOUT_LINES + 1000:      # keep memory bounded on long runs
+                    del _job.stdout_lines[:-_MAX_STDOUT_LINES]
 
-            rc = runner.run_blocking(
-                job.fds_filepath,
-                num_processes=job.num_processes,
-                on_line=_line,
-                timeout=job.timeout,
-            )
-            job.mark_completed(rc)
-
-            with self._lock:
-                self._active_runners.pop(job.job_id, None)
+            try:
+                rc = runner.run_blocking(
+                    job.fds_filepath,
+                    num_processes=job.num_processes,
+                    on_line=_line,
+                    timeout=job.timeout,
+                )
+                if runner.timed_out:
+                    job.mark_timeout()
+                elif runner.was_cancelled:
+                    job.mark_cancelled()
+                else:
+                    job.mark_completed(rc)
+            except Exception as exc:            # one bad job must not kill the worker thread and starve the queue
+                logger.exception("JobQueue: job %s raised", job.job_id)
+                job.mark_failed(str(exc))
+            finally:
+                with self._lock:
+                    self._active_runners.pop(job.job_id, None)
 
             self._emit(EventType.JOB_COMPLETED if job.status == JobStatus.COMPLETED
+                       else EventType.JOB_CANCELLED if job.status == JobStatus.CANCELLED
                        else EventType.JOB_FAILED, job)
 
             for cb in self._on_complete_callbacks:

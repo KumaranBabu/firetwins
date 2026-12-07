@@ -110,8 +110,8 @@ class TestVisibilityFromSmokeDensity:
 class TestVisibilityFromFdsSoot:
     def test_kg_to_g_conversion(self):
         soot_kg = 0.001   # 1 g/m³ equivalent
-        result_fds  = visibility_from_fds_soot(soot_kg)
-        result_gram = visibility_from_smoke_density(1.0)
+        result_fds  = visibility_from_fds_soot(soot_kg, D_m=0.07)
+        result_gram = visibility_from_smoke_density(1.0, D_m=0.07)
         assert result_fds.S_luminous == pytest.approx(result_gram.S_luminous, rel=1e-6)
 
     def test_zero_soot_infinite_visibility(self):
@@ -119,9 +119,13 @@ class TestVisibilityFromFdsSoot:
         assert math.isinf(result.S_luminous)
 
     def test_typical_fds_soot_plausible_range(self):
-        # 0.001 kg/m³ = 1 g/m³ soot — moderate smoke → S ≈ 114 m
-        result = visibility_from_fds_soot(0.001)
-        assert 5.0 < result.S_luminous < 500.0
+        # 1e-4 kg/m³ soot with FDS's 8700 m²/kg: K = 0.87 /m, S = 8 / 0.87 ≈ 9.2 m (not hundreds of metres)
+        result = visibility_from_fds_soot(1e-4)
+        assert result.K_ext == pytest.approx(0.87)
+        assert result.S_luminous == pytest.approx(8.0 / 0.87)
+
+    def test_default_matches_fds_extinction_coefficient(self):
+        assert visibility_from_fds_soot(2e-4).K_ext == pytest.approx(8700.0 * 2e-4)
 
 
 class TestOpticalDepthAndTransmittance:

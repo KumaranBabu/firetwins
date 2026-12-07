@@ -28,15 +28,17 @@ def kill_tree(process: Optional[subprocess.Popen], input_path: str = "", force: 
         except OSError:
             return False
     try:
-        marker = (input_path or "").replace("'", "''")
+        marker = input_path or ""
         if marker:
-            script = ("$r = Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'fds*.exe' -and "
-                      f"$_.CommandLine -like '*{marker}*' }}; "
+            # the path travels in an environment variable and is matched literally (-like would read [ ] * ? in it as wildcards)
+            script = ("$m = $env:PYFDS_KILL_MARKER; $r = Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'fds*.exe' -and "
+                      "$_.CommandLine -and $_.CommandLine.Contains($m) }; "
                       "$p = $r | ForEach-Object { $_.ParentProcessId } | Sort-Object -Unique; "
                       "foreach ($i in $p) { $q = Get-Process -Id $i -ErrorAction SilentlyContinue; "
                       "if ($q -and $q.ProcessName -like 'hydra*') { Stop-Process -Id $i -Force } }; "
                       "$r | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }")
-            subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, timeout=30)
+            subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, timeout=30,
+                           env={**os.environ, "PYFDS_KILL_MARKER": marker})
         subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, timeout=15)
         return True
     except (OSError, subprocess.SubprocessError):

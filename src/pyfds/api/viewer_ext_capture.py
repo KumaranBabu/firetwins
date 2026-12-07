@@ -4,12 +4,15 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from pyfds.results.viz import capture as cap
 
 from .viewer_ext_common import Renderer
+
+_ENCODE_TIMEOUT_S = 1800          # a movie that takes longer than half an hour to encode is a hung encoder
 
 
 class ViewerExtrasCaptureMixin:
@@ -97,11 +100,19 @@ class ViewerExtrasCaptureMixin:
         cmd = [ff, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(Path(frames_dir) / f"{stem}_%05d.png"),
                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-b:v", f"{bitrate_kbps}k", str(output)]
         if tick is None:
-            return subprocess.run(cmd, capture_output=True, text=True).returncode
+            try:
+                return subprocess.run(cmd, capture_output=True, text=True, timeout=_ENCODE_TIMEOUT_S).returncode
+            except subprocess.TimeoutExpired:
+                return 124                                  # a hung encoder must not block the caller for ever
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        deadline = time.monotonic() + _ENCODE_TIMEOUT_S
         while True:
             try:
                 proc.communicate(timeout=0.05)
                 return proc.returncode
             except subprocess.TimeoutExpired:
+                if time.monotonic() > deadline:
+                    proc.kill()
+                    proc.communicate()
+                    return 124
                 tick()

@@ -5,7 +5,6 @@ from typing import Any
 
 from pyfds.gui.script_console import ScriptConsoleDialog
 from pyfds.gui.tutorials_dialog import TutorialsDialog
-from pyfds.gui.patch_dialog import PatchDialog
 from pyfds.gui.update_dialog import UpdateDialog
 
 
@@ -24,12 +23,6 @@ class ActionsToolsExtraMixin:
     def _on_tutorials(self) -> TutorialsDialog:
         dialog = TutorialsDialog(self)
         self._tutorials_dialog = dialog
-        dialog.exec()
-        return dialog
-
-    def _on_apply_patch(self) -> PatchDialog:
-        dialog = PatchDialog(self)
-        self._patch_dialog = dialog
         dialog.exec()
         return dialog
 

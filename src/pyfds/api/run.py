@@ -226,12 +226,17 @@ class BatchManager:
     def __init__(self, api: "FdsApi") -> None:
         self._api = api
 
-    def create_study(self, name: str) -> Any:
+    def create_study(self, name: str, base_fds_file: str = "") -> Any:
+        """A parametric study on *base_fds_file*; with no file given, the current project is written to a temporary
+        input file and used as the base case."""
         from pyfds.execution.batch import ParametricStudy
-        cfg  = self._api.config
-        study = ParametricStudy(name=name,
-                                base_fds_file=getattr(cfg, "fds_binary", ""))
-        return study
+        if not base_fds_file:
+            import tempfile
+            from pyfds.io.fds_writer import FdsWriter
+            folder = Path(tempfile.mkdtemp(prefix="pyfds_study_"))
+            base_fds_file = str(folder / "base_case.fds")
+            FdsWriter().write(self._api.project, base_fds_file)
+        return ParametricStudy(name=name, base_fds_file=base_fds_file)
 
     def load_config(self, path: str) -> Any:
         """Read a batch-study JSON file. Raises ``ValueError`` (with a readable message) if it is invalid."""

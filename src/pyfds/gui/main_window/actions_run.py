@@ -33,11 +33,17 @@ class ActionsRunMixin:
         # ExecutionManager has no resume_from_checkpoint_async: run it on a worker thread and poll, rather than
         # blocking the UI for the duration of a real FDS resume run.
         import concurrent.futures
-        executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-        self._resume_future = executor.submit(
-            self.api.execution.resume_from_checkpoint, path, num_processes=num_processes
-        )
-        executor.shutdown(wait=False)
+        import threading
+        future: concurrent.futures.Future = concurrent.futures.Future()
+
+        def work() -> None:
+            try:
+                future.set_result(self.api.execution.resume_from_checkpoint(path, num_processes=num_processes))
+            except BaseException as exc:                    # reported through the future, like an executor would
+                future.set_exception(exc)
+        # a daemon thread: quitting the program while a long resume is running must not wait for FDS to finish
+        threading.Thread(target=work, name="resume-run", daemon=True).start()
+        self._resume_future = future
         self.statusBar().showMessage("Resuming simulation...")
         self._resume_timer = QTimer(self)
         self._resume_timer.timeout.connect(self._poll_resume_future)

@@ -52,6 +52,8 @@ def _read_record(fh) -> bytes:
     if len(hdr) < 4:
         raise EOFError("Particle: unexpected EOF reading record header")
     length = struct.unpack("<i", hdr)[0]
+    if length < 0:
+        raise EOFError(f"Particle: corrupt record length {length}")
     data = fh.read(length)
     if len(data) < length:
         raise EOFError(f"Particle: short read: expected {length}, got {len(data)}")

@@ -44,9 +44,34 @@ def _name(addon: Any) -> str:
     return getattr(getattr(addon, "metadata", None), "name", None) or repr(addon)
 
 
+def confirm_untrusted(w) -> int:
+    """Ask once about add-on files in the add-ons folder that are new or changed; approved ones are remembered by fingerprint.
+    Returns how many were approved. Declining leaves them unloaded (nothing from them is executed)."""
+    from pathlib import Path
+    try:
+        pending = [Path(p) for p in w.api.plugins.untrusted_addons()]
+    except Exception as exc:
+        logger.error("add-on trust check failed: %s", exc)
+        return 0
+    if not pending:
+        return 0
+    names = "\n".join(f"  \u2022 {p.name}" for p in pending)
+    answer = QMessageBox.question(
+        w, "Add-ons found",
+        f"These add-ons are in your add-ons folder ({w.api.plugins.addons_folder()}) and have not been approved yet:\n\n{names}\n\n"
+        "An add-on is program code that runs with your user rights and can read and change your files. "
+        "Load them only if you put them there yourself or got them from someone you trust.\n\nLoad these add-ons?",
+        QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+    if answer != QMessageBox.Yes:
+        return 0
+    w.api.plugins.trust_addons([str(p) for p in pending])
+    return len(pending)
+
+
 def install_addons(w, discover: bool = True) -> List[Any]:
     """Load add-ons (entry points and the user add-ons folder), add their entries, return the add-ons installed."""
     if discover:
+        confirm_untrusted(w)
         w.api.plugins.discover_addons()
     installed = []
     w._addon_docks = {}

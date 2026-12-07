@@ -148,6 +148,44 @@ def _with_mesh_copies(project: Any) -> Any:
     return _MeshCopiesView(project, expanded_meshes(project))
 
 
+#: the built-in rules, in the order they run (names exported by ``pyfds.validation.rules``)
+_DEFAULT_RULES = (
+    "MeshPresenceRule",
+    "PoissonComplianceRule",
+    "MpiRankGapRule",
+    "MeshAlignmentRule",
+    "MeshOverlapRule",
+    "DanglingSurfaceRule",
+    "HoleContainmentRule",
+    "HvacNodeReferenceRule",
+    "RampMonotonicityRule",
+    "ReferenceIntegrityRule",
+    "FireResolutionRule",
+    "ObstBoundsRule",
+    "HvacTopologyRule",
+    "DuplicateIdRule",
+    "VentCoplanarRule",
+    "DeviceBoundsRule",
+    "SurfaceLayerRule",
+    "CtrlLoopRule",
+    "ControlFunctionRule",
+    "FuelSpeciesRule",
+    "BackingValueRule",
+    "MeshAspectRatioRule",
+    "InitBoundsRule",
+    "SliceBoundsRule",
+    "CylindricalMeshRule",
+    "SurfaceTypeRule",
+    "LiquidFuelRule",
+    "ComplexReactionRule",
+    "DeviceSystemRule",
+    "HvacLayoutRule",
+    "ParticleKindRule",
+    "MaterialResidueRule",
+    "TimeAndOutputRule",
+)
+
+
 class ValidationEngine:
     """
     Runs a configurable set of ``ValidationRule`` objects against an
@@ -298,38 +336,8 @@ class ValidationEngine:
     @classmethod
     def default(cls) -> "ValidationEngine":
         """Return an engine pre-loaded with all built-in rules."""
-        from .rules import (
-            MeshPresenceRule,
-            PoissonComplianceRule, MpiRankGapRule, MeshAlignmentRule,
-            MeshOverlapRule, DanglingSurfaceRule, HoleContainmentRule,
-            HvacNodeReferenceRule, RampMonotonicityRule,
-            ReferenceIntegrityRule, FireResolutionRule, ObstBoundsRule,
-            HvacTopologyRule,
-            # Gap-fill additions
-            DuplicateIdRule, VentCoplanarRule, DeviceBoundsRule,
-            SurfaceLayerRule, CtrlLoopRule, ControlFunctionRule, FuelSpeciesRule,
-            BackingValueRule, MeshAspectRatioRule, InitBoundsRule,
-            SliceBoundsRule, CylindricalMeshRule,
-            SurfaceTypeRule, LiquidFuelRule, ComplexReactionRule,
-            DeviceSystemRule, HvacLayoutRule, ParticleKindRule, MaterialResidueRule,
-            TimeAndOutputRule,
-        )
+        from . import rules
         engine = cls()
-        for rule_cls in [
-            MeshPresenceRule,
-            PoissonComplianceRule, MpiRankGapRule, MeshAlignmentRule,
-            MeshOverlapRule, DanglingSurfaceRule, HoleContainmentRule,
-            HvacNodeReferenceRule, RampMonotonicityRule,
-            ReferenceIntegrityRule, FireResolutionRule, ObstBoundsRule,
-            HvacTopologyRule,
-            # Gap-fill additions
-            DuplicateIdRule, VentCoplanarRule, DeviceBoundsRule,
-            SurfaceLayerRule, CtrlLoopRule, ControlFunctionRule, FuelSpeciesRule,
-            BackingValueRule, MeshAspectRatioRule, InitBoundsRule,
-            SliceBoundsRule, CylindricalMeshRule,
-            SurfaceTypeRule, LiquidFuelRule, ComplexReactionRule,
-            DeviceSystemRule, HvacLayoutRule, ParticleKindRule, MaterialResidueRule,
-            TimeAndOutputRule,
-        ]:
+        for rule_cls in [getattr(rules, name) for name in _DEFAULT_RULES]:
             engine.add_rule(rule_cls())
         return engine

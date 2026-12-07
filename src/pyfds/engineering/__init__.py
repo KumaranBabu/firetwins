@@ -67,6 +67,7 @@ from .tunnel import (
     critical_velocity,
     back_layering_length,
     bré_spill_plume,
+    bre_spill_plume,
     atrium_plume_mass_flow,
     smoke_filling_time,
 )
@@ -95,7 +96,7 @@ __all__ = [
     "poisson_ijk_for_domain", "actual_cell_size", "mpi_split_advice",
     # tunnel
     "CriticalVelocityResult", "BackLayeringResult", "SpillPlumeResult",
-    "critical_velocity", "back_layering_length", "bré_spill_plume",
+    "critical_velocity", "back_layering_length", "bré_spill_plume", "bre_spill_plume",
     "atrium_plume_mass_flow", "smoke_filling_time",
     # zone_model
     "ZoneModelResult", "DetectorResponseResult",

@@ -75,6 +75,8 @@ class NodeItem(QGraphicsEllipseItem):
         self.dialog.show_node_context_menu(self, event.screenPos())
 
     def _commit_move(self) -> None:
+        if self.scene() is None:             # the editor rebuilt its scene (or closed) before this deferred call ran
+            return
         dx = self.pos().x() - self._drag_start.x()
         dy = self.pos().y() - self._drag_start.y()
         if dx == 0 and dy == 0:

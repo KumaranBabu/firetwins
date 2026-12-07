@@ -94,8 +94,13 @@ class SliceReader:
         )
 
     @classmethod
-    def _read_raw(cls, filepath: str) -> Tuple[SliceHeader, List[SliceFrame]]:
-        """Internal: read header + all frames as raw objects."""
+    def _read_raw(cls, filepath: str, near: Optional[float] = None,
+                  tolerance: float = 0.0) -> Tuple[SliceHeader, List[SliceFrame]]:
+        """Internal: read header + all frames as raw objects.
+
+        With *near* only the frame closest to that time is kept in memory and reading stops once the frames are
+        more than *tolerance* past it (frames are written in time order), so one frame of a big file is cheap (L14).
+        """
         path = Path(filepath)
         if not path.exists():
             raise FileNotFoundError(f"Slice file not found: {filepath}")
@@ -121,7 +126,13 @@ class SliceReader:
                         arr_data = _read_record(fh)
                         arr = np.frombuffer(arr_data, dtype="<f4").astype(float)
                         arr = arr[:n_values].reshape(header.shape, order="F")
-                        frames.append(SliceFrame(time=float(time_val), data=arr))
+                        if near is None:
+                            frames.append(SliceFrame(time=float(time_val), data=arr))
+                            continue
+                        if not frames or abs(time_val - near) < abs(frames[0].time - near):
+                            frames[:] = [SliceFrame(time=float(time_val), data=arr)]
+                        elif time_val > near + tolerance:
+                            break
                     except EOFError:
                         break
         except FdsBinaryError:
@@ -141,7 +152,7 @@ class SliceReader:
         tolerance: float = 0.5,
     ) -> Tuple[SliceHeader, Optional[SliceFrame]]:
         """Return the frame closest to *target_time* within *tolerance* seconds."""
-        header, frames = self._read_raw(filepath)
+        header, frames = self._read_raw(filepath, near=target_time, tolerance=tolerance)
         if not frames:
             return header, None
         closest = min(frames, key=lambda f: abs(f.time - target_time))

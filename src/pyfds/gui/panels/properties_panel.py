@@ -116,7 +116,7 @@ class PropertiesPanel(QWidget):
             raw = self._raw(widget)
             if raw == self._initial[name]:
                 continue
-            out[name] = raw if isinstance(widget, QCheckBox) else SchemaFormDialog._parse_value(name, raw, props[name]) if raw != "" else None
+            out[name] = raw if isinstance(widget, QCheckBox) else SchemaFormDialog.parse_value(name, raw, props[name]) if raw != "" else None
         return {k: v for k, v in out.items() if v is not None}
 
     def apply(self) -> int:

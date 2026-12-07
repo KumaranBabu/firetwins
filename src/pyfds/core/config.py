@@ -122,6 +122,7 @@ class FdsConfig:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._data: Dict[str, Any] = deepcopy(_DEFAULTS)
+        self._data["temp_directory"] = str(_CONFIG_DIR / "temp")      # read now, so a patched _CONFIG_DIR applies (L21)
         self._runtime: Dict[str, Any] = {}
         self._profiles: Dict[str, ConfigProfile] = {
             "default": ConfigProfile("default"),

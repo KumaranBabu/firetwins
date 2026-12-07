@@ -274,7 +274,8 @@ class FdsProject(Observer):
 
     @staticmethod
     def _references_name(entity: "FdsEntity", name: str) -> bool:
-        for value in entity.model_dump().values():
+        for field in type(entity).model_fields:          # no model_dump: it copies every nested value (L4)
+            value = getattr(entity, field, None)
             if isinstance(value, str) and value == name:
                 return True
             if isinstance(value, list) and any(

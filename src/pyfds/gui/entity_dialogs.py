@@ -120,11 +120,11 @@ class SchemaFormDialog(QDialog):
                 if name in self._required:
                     raise ValueError(f"{name!r} is required")
                 continue
-            result[name] = self._parse_value(name, raw, prop)
+            result[name] = self.parse_value(name, raw, prop)
         return result
 
     @staticmethod
-    def _parse_value(name: str, raw: str, prop: Dict[str, Any]) -> Any:
+    def parse_value(name: str, raw: str, prop: Dict[str, Any]) -> Any:
         ptype = prop.get("type")
         try:
             if ptype == "number":

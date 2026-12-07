@@ -217,3 +217,56 @@ def _isolated_user_config(tmp_path_factory, monkeypatch):
     folder = tmp_path_factory.mktemp("userconf")
     monkeypatch.setattr(cfg_mod, "_CONFIG_DIR", folder)
     monkeypatch.setattr(cfg_mod, "_CONFIG_FILE", folder / "config.json")
+
+
+def _opengl_works() -> bool:
+    """True when an off-screen VTK render survives. A CI runner with no GPU/OpenGL does not just fail: the process
+    dies with a native access violation, so the check runs in a child process."""
+    import subprocess
+    code = ("import pyvista as pv; p = pv.Plotter(off_screen=True); p.add_mesh(pv.Sphere()); "
+            "p.screenshot(return_img=True)")
+    try:
+        return subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=120).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+_GL_OK = None
+
+
+@pytest.fixture(autouse=True)
+def _skip_real_renders_without_opengl(monkeypatch):
+    """On CI (env ``CI``) without working OpenGL, rendering is turned into a no-op instead of crashing the run; the
+    tests that need the picture itself are skipped by ``pytest_collection_modifyitems`` below."""
+    global _GL_OK
+    if not os.environ.get("CI"):
+        yield
+        return
+    if _GL_OK is None:
+        _GL_OK = False if os.environ.get("PYFDS_FORCE_NO_GL") else _opengl_works()      # the override lets this be tried at home
+    if not _GL_OK:
+        try:
+            from pyvista.plotting.plotter import BasePlotter
+            monkeypatch.setattr(BasePlotter, "render", lambda self, *a, **k: None)       # drawing does nothing
+        except ImportError:
+            pass
+    yield
+
+
+#: tests that look at rendered pixels or drive a live results window: meaningless without OpenGL
+_NEEDS_OPENGL = {"test_results_window.py", "test_results_window_record.py", "test_viewer_pick.py",
+                 "test_viewer_golden.py", "test_viewer_v13.py"}
+
+
+def pytest_collection_modifyitems(config, items):
+    if not os.environ.get("CI"):
+        return
+    global _GL_OK
+    if _GL_OK is None:
+        _GL_OK = False if os.environ.get("PYFDS_FORCE_NO_GL") else _opengl_works()
+    if _GL_OK:
+        return
+    skip = pytest.mark.skip(reason="no working OpenGL on this machine")
+    for item in items:
+        if Path(str(item.fspath)).name in _NEEDS_OPENGL:
+            item.add_marker(skip)

@@ -220,7 +220,7 @@ class FdsProject(Observer):
             if etype is not None:
                 get_global_bus().emit(etype, data, source="FdsProject")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
 
     # ── Convenience queries ───────────────────────────────────────────────────
 

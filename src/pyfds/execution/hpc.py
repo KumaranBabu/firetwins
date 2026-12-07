@@ -185,7 +185,7 @@ class HpcManager:
         try:
             script_path.chmod(0o755)
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
 
         if self._dry_run:
             logger.info("HpcManager [dry_run]: %s script written to %s", scheduler, script_path)

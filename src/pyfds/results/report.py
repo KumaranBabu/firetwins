@@ -24,6 +24,7 @@ Usage::
     rpt.save("report.html", fmt="html")
 """
 from __future__ import annotations
+import logging
 
 import base64
 import datetime
@@ -95,7 +96,7 @@ class ReportSection:
                 import matplotlib.pyplot as plt
                 plt.close(fig)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     # ── Renderers ────────────────────────────────────────────────────────────
 

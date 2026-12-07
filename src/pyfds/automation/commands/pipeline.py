@@ -233,4 +233,4 @@ class CommandPipeline:
             if etype:
                 get_global_bus().emit(etype, payload, source="CommandPipeline")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)

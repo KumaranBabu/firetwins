@@ -32,7 +32,7 @@ class DumpParams(BaseModel):
     dt_devc: Optional[float] = 1.0
     dt_ctrl: Optional[float] = 1.0
     dt_restart: Optional[float] = None   # FDS default is 200 s; only written when set
-    plot3d: bool = True
+    plot3d: bool = True     # not an FDS parameter (Plot3D output is switched on by DT_PL3D); kept for old project files, never written
     smoke3d: bool = True
     write_xyz: bool = False
     render_file: Optional[str] = None

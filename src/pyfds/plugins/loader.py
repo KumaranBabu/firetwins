@@ -192,7 +192,7 @@ class PluginRegistry:
             if etype:
                 get_global_bus().emit(etype, payload, source="PluginRegistry")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
 
     def __len__(self) -> int:
         with self._lock:
@@ -381,12 +381,12 @@ class PluginLoader:
                 return list(eps.select(group=group))
             return list(eps.get(group, []))
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
         try:
             import pkg_resources
             return list(pkg_resources.iter_entry_points(group))
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
         return []
 
     # ── Manual convenience ────────────────────────────────────────────────────

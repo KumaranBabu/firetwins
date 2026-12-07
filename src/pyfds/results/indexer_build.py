@@ -99,7 +99,7 @@ class ResultIndexBuildMixin:
                 try:
                     idx.stats = LogParser().parse(str(p))
                 except Exception:
-                    pass
+                    logger.debug("ignored error", exc_info=True)
                 break
 
         # ── Index device CSVs ─────────────────────────────────────────────────
@@ -200,7 +200,7 @@ class ResultIndexBuildMixin:
                 try:
                     idx.stats = LogParser().parse(str(p))
                 except Exception:
-                    pass
+                    logger.debug("ignored error", exc_info=True)
                 break
 
         # Index device CSVs

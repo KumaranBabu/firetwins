@@ -7,6 +7,7 @@ Arguments and the result travel by pickle, so they must be picklable (this is ou
 not untrusted input).
 """
 from __future__ import annotations
+import logging
 
 import importlib
 import multiprocessing
@@ -57,7 +58,7 @@ def _child(conn, target, args, kwargs) -> None:
         try:
             conn.send(("error", type(exc).__name__, str(exc), traceback.format_exc()))
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
     finally:
         conn.close()
 

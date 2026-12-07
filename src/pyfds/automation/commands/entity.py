@@ -1,5 +1,6 @@
 """Entity add/remove/modify/rename/duplicate and simple model commands."""
 from __future__ import annotations
+import logging
 
 from typing import Any, Dict, List, Optional
 
@@ -193,7 +194,7 @@ class BatchPropertyCommand(Command):
                 try:
                     ModifyPropertyCommand._set(self._obj, attr, self._old_values[attr])
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("ignored error", exc_info=True)
             return CommandResult.fail(f"Batch set failed on '{attr}': {exc}")
 
     def undo(self) -> CommandResult:

@@ -200,6 +200,13 @@ def test_tests_examples_and_tools_stay_small_too():
     over = []
     roots = [REPO / "tests", REPO / "examples", REPO / "tools"]
     files = [f for r in roots if r.exists() for f in sorted(r.rglob("*.py"))] + [REPO / "main.py"]
+    try:                                   # judge what the project owns: a script dropped in, untracked, is not ours
+        import subprocess
+        tracked = subprocess.run(["git", "ls-files", "--", "*.py"], cwd=REPO, capture_output=True, text=True,
+                                 check=True, timeout=30).stdout.split()
+        files = [f for f in files if f.relative_to(REPO).as_posix() in set(tracked)]
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
     for f in files:
         if "__pycache__" in f.parts or not f.exists():
             continue

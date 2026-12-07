@@ -33,7 +33,6 @@ class ParamBuilders:
             v = self._flt(d, key)
             if v is not None:
                 setattr(p.dump, attr, v)
-        p.dump.plot3d  = self._bool(d, "PLOT3D",  p.dump.plot3d)
         p.dump.smoke3d = self._bool(d, "SMOKE3D", p.dump.smoke3d)
         p.dump.write_xyz = self._bool(d, "WRITE_XYZ", p.dump.write_xyz)
         if self._str(d, "RENDER_FILE"): p.dump.render_file = self._str(d, "RENDER_FILE")

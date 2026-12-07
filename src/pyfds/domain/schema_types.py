@@ -1,5 +1,6 @@
 """Schema types: field types, property descriptors, entity schemas and the registry."""
 from __future__ import annotations
+import logging
 
 import threading
 from dataclasses import dataclass, field
@@ -174,7 +175,7 @@ class SchemaRegistry:
             get_global_bus().emit(EventType.SCHEMA_REGISTERED, schema,
                                   source="SchemaRegistry")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     def get(self, class_name: str) -> Optional[EntitySchema]:
         with self._lock:

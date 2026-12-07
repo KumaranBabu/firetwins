@@ -30,6 +30,7 @@ Coordinate system
 Right-handed. X = East, Y = North, Z = Up (FDS convention).
 """
 from __future__ import annotations
+import logging
 
 import math
 import threading
@@ -197,7 +198,7 @@ class ViewportController:
             bus.emit(EventType.VIEWPORT_CAMERA_CHANGED, camera, source="ViewportController")
             bus.emit(EventType.VIEWPORT_CHANGED, self._state, source="ViewportController")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     def _emit_state(self) -> None:
         try:
@@ -205,7 +206,7 @@ class ViewportController:
             get_global_bus().emit(EventType.VIEWPORT_CHANGED, self._state,
                                   source="ViewportController")
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     def __repr__(self) -> str:
         mode = self._state.transform_mode.name

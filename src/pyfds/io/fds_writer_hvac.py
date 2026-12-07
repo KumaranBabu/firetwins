@@ -85,7 +85,24 @@ class FdsWriterHvacMixin:
         if obj.volume_flow_rate is not None:   d["VOLUME_FLOW"] = obj.volume_flow_rate
         if obj.max_flow is not None:           d["MAX_FLOW"] = obj.max_flow
         if obj.max_pressure is not None:       d["MAX_PRESSURE"] = obj.max_pressure
-        return _nl("HVAC", d)
+        curve = self._pump_curve(obj)
+        if curve is None:
+            return _nl("HVAC", d)
+        d["RAMP_ID"] = ramp_id = f"{obj.name}_CURVE"
+        # FDS has no VOLUME_FLOW(n)/PRESSURE(n) arrays on a fan: a user curve is a &RAMP of pressure (F, Pa) against
+        # flow (T, m3/s), referenced by RAMP_ID (FDS User Guide 10.2.4).
+        rows = [_nl("RAMP", {"ID": ramp_id, "T": q, "F": dp}) for q, dp in curve]
+        return chr(10).join([_nl("HVAC", d), *rows])
+
+    @staticmethod
+    def _pump_curve(fan: Fan):
+        """The (flow, pressure) pairs of a programmatic pump curve, when the fan has no other FDS fan model."""
+        if fan.ramp_id or fan.volume_flow_rate is not None or fan.max_flow is not None or fan.max_pressure is not None:
+            return None
+        flows, pressures = fan.volume_flow, fan.pressure
+        if not flows or not pressures or len(flows) != len(pressures) or len(flows) < 2:
+            return None
+        return list(zip(flows, pressures))
 
     def _write_damper(self, obj: Damper) -> str:
         return ""                              # a damper is DAMPER=T plus a control on its duct record

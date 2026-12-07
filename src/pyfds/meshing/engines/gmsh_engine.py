@@ -242,7 +242,7 @@ class GmshEngine(MeshingEngineBase):
                     gmsh.model.occ.healShapes()
                     gmsh.model.occ.synchronize()
                 except Exception:
-                    pass
+                    logger.debug("ignored error", exc_info=True)
 
             xmin, ymin, zmin, xmax, ymax, zmax = gmsh.model.getBoundingBox(-1, -1)
             bbox = BoundingBox(xmin, xmax, ymin, ymax, zmin, zmax)

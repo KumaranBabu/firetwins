@@ -1,5 +1,6 @@
 """Composite commands: atomic groups and state-swap (snapshot) commands."""
 from __future__ import annotations
+import logging
 
 from typing import Any, List, Optional
 
@@ -47,7 +48,7 @@ class GroupCommand(Command):
                     try:
                         done.undo()
                     except Exception:
-                        pass
+                        logging.getLogger(__name__).debug("ignored error", exc_info=True)
                 self._executed = []
                 return CommandResult.fail(
                     f"GroupCommand aborted at '{cmd.description}': {result.message}"

@@ -317,7 +317,7 @@ class SmokeviewRunner:
             get_global_bus().emit(EventType.SMV_LAUNCHED, {"filepath": filepath},
                                   source="SmokeviewRunner")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
 
     def _emit_exited(self, filepath: str, rc: int) -> None:
         try:
@@ -326,4 +326,4 @@ class SmokeviewRunner:
                                   {"filepath": filepath, "returncode": rc},
                                   source="SmokeviewRunner")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)

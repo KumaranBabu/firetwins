@@ -271,3 +271,18 @@ def test_m1_m3_m7_geom_isof_gvec_round_trip():
     out = FdsWriter().to_string(p)
     assert "VALUE(1)=250" in out and "VALUE(2)=400" in out and out.count("VALUE(1)") == 1
     assert "READ_BINARY=.TRUE." in out and "GVEC=1,2" in out
+
+
+def test_m4_fan_pump_curve_is_written_as_a_ramp_and_read_back():
+    from pyfds.domain.model import Fan
+    from pyfds.io.fds_parser import FdsParser
+    from pyfds.io.fds_writer import FdsWriter
+    from pyfds.api import FdsApi
+    api = FdsApi()
+    api.project.fans.append(Fan(name="F1", duct_id="D1", volume_flow=[0.0, 5.0, 10.0], pressure=[500.0, 300.0, 0.0]))
+    text = FdsWriter().to_string(api.project)
+    assert "RAMP_ID='F1_CURVE'" in text and "VOLUME_FLOW(" not in text and "PRESSURE(" not in text
+    assert text.count("ID='F1_CURVE'") == 4              # the fan line and three ramp rows
+    back = FdsParser().parse_string(text)
+    ramp = next(r for r in back.ramps if r.name == "F1_CURVE")
+    assert list(ramp.times) == [0.0, 5.0, 10.0] and list(ramp.values) == [500.0, 300.0, 0.0]

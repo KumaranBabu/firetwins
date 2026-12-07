@@ -1,5 +1,6 @@
 """ResultsDataset: drawable primitives for each result kind."""
 from __future__ import annotations
+import logging
 
 from typing import List, Optional, Tuple
 
@@ -52,7 +53,7 @@ class ResultsDatasetPrimitivesMixin:
                             if name.lower() != "time":
                                 self._devc[name] = (r.times, r.data, r.units)
                     except Exception:                       # a damaged file shows the devices without values
-                        pass
+                        logging.getLogger(__name__).debug("ignored error", exc_info=True)
         return self._devc
 
     def _devices(self, leaf: NavNode, t: float) -> List[object]:

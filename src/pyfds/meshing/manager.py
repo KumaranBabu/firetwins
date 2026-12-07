@@ -214,4 +214,4 @@ class MeshingManager(MeshingManagerOptimizeMixin, MeshingManagerSurfaceMixin):
             if etype:
                 bus.emit(etype, payload, source="MeshingManager")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)

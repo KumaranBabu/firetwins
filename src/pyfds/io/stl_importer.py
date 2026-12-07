@@ -130,7 +130,7 @@ class StlImporter:
             decoded = header[:5].decode("ascii", errors="replace").strip().lower()
             is_ascii = decoded.startswith("solid")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
 
         # Confirm ASCII: binary files beginning with "solid" still exist
         if is_ascii:

@@ -6,6 +6,7 @@ drive the viewer through it, so a script and a mouse click do exactly the same t
 ``frame(t)`` returns shapes, and whatever owns a 3D window (or a test) draws them.
 """
 from __future__ import annotations
+import logging
 
 import collections
 import threading
@@ -128,7 +129,7 @@ class ViewerManager(ViewerManagerPlaybackMixin, ViewerManagerColorbarsMixin, Vie
         try:
             self.activation.activate("geometry/fds_actual")
         except Exception:                          # a first view is a courtesy: never let it stop the case opening
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     def load_results(self, smv: str) -> FdsRun:
         """File ▸ Load Results: the previous settings are kept and applied to the new run."""

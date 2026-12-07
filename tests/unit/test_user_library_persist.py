@@ -32,7 +32,7 @@ def test_unwritable_location_stays_in_memory(monkeypatch, tmp_path):
 
 
 def test_packaged_default_is_localappdata_not_the_install_folder(monkeypatch, tmp_path):
-    """MSIX: the install folder is read-only, so the packaged program must keep the library under %LOCALAPPDATA%\FireTwins."""
+    r"""MSIX: the install folder is read-only, so the packaged program must keep the library under %LOCALAPPDATA%\FireTwins."""
     monkeypatch.delenv("PYFDS_USER_DIR", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.setattr("sys.frozen", True, raising=False)

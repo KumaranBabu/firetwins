@@ -164,6 +164,10 @@ class SessionManager:
 
     The concept maps directly to an "open files" manager in a future tabbed
     GUI — each tab is a Session. Headless scripts typically have exactly one.
+
+    Not the object behind ``FdsApi.session``: that is ``pyfds.api.project.SessionManager`` (open/save/close of the
+    projects of one ``FdsApi``). This older pool of ``Session`` objects is kept because it is exported as
+    ``pyfds.SessionManager``; new code should use ``api.session``.
     """
 
     def __init__(self) -> None:

@@ -11,3 +11,4 @@ Fixes from the December 2026 code review (finding ids in the regression tests `t
 - Runner: watchdog for silent runs, cancel/timeout status, one run at a time; shell quoting in cluster scripts.
 - Security: the overlay-patch system (`.pyfdspatch`) was removed; add-ons in the add-ons folder run only after you approve them.
 - Project files are saved atomically.
+- Performance: the 3D view redraws only the objects that changed, the project tree rebuilds only when a row changes, and a burst of commands in one event-loop turn is coalesced into a few refreshes.

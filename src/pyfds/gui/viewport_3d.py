@@ -32,6 +32,9 @@ from pyfds.core.events import EventType
 from pyfds.core.viewport import CameraPreset, VisibilityFlags
 from pyfds.gui.viewport_environment import Environment, set_lights
 from pyfds.gui.viewport_input import install_input, pick_hit
+from pyfds.gui.refresh_coalescer import RefreshCoalescer
+from pyfds.gui.viewport_actors import ViewportActorsMixin
+from pyfds.gui.viewport_diff import SceneDiff, mesh_digest
 from pyfds.gui.viewport_preview import PreviewLayer
 from pyfds.gui.viewport_quality import ViewportQualityMixin
 from pyfds.gui.viewport_scene import FIELD_DATA_KEY, build_scene, entity_key, preset_distance, scene_bbox
@@ -54,7 +57,7 @@ _REFRESH_EVENTS = (
 )
 
 
-class Viewport3D(ViewportQualityMixin, QWidget):
+class Viewport3D(ViewportActorsMixin, ViewportQualityMixin, QWidget):
     """3D scene view. Rebuilds from ``api`` state; edits only through the tools (which call ``api``)."""
 
     #: A click in the 3D view selected one object — (manager_attr, entity), as ProjectExplorer.selected() returns.
@@ -82,13 +85,15 @@ class Viewport3D(ViewportQualityMixin, QWidget):
         self.plotter = QtInteractor(self)
         self.plotter.set_background("#202225")
         self._preview = PreviewLayer(self.plotter)
+        self._diff = SceneDiff(self.plotter)
         self._environment = Environment()
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.plotter.interactor)
 
-        self._sub_ids = [api.subscribe(t, self._on_scene_event) for t in _REFRESH_EVENTS]
+        self._coalescer = RefreshCoalescer(self, lambda: self.refresh())
+        self._sub_ids = [api.subscribe(t, lambda _e: self._coalescer.request()) for t in _REFRESH_EVENTS]
         self._camera_sub_id = api.subscribe(EventType.VIEWPORT_CAMERA_CHANGED, self._on_camera_event)
 
         import vtk
@@ -109,72 +114,48 @@ class Viewport3D(ViewportQualityMixin, QWidget):
 
     # ── Event-driven refresh ─────────────────────────────────────────────────
 
-    def _on_scene_event(self, event) -> None:
-        self.refresh()
-
     def _on_camera_event(self, event) -> None:
         self._sync_camera(event.payload)
 
     def refresh(self) -> None:
-        """Rebuild every actor from current project state. Camera untouched —
-        add/remove/undo shouldn't yank the user's view around."""
+        """Bring the scene in line with the project. Actors whose drawing did not change are kept (``SceneDiff``);
+        the camera is untouched, so add/remove/undo never yank the user's view around."""
         self._preview.clear()
-        self.plotter.clear()
-        self._entity_lookup = {}
-        self._mesh_actors = []
-
-        # Permanent Z=0 reference surface — visual grid aid, and a floor for the drawing tools to hit even in a
-        # brand-new empty project.
-        ground_size = max(preset_distance(self._api) * 2, 20.0)
-        ground = pv.Plane(center=(0, 0, 0), direction=(0, 0, 1), i_size=ground_size, j_size=ground_size)
-        self.plotter.add_mesh(ground, color=_GROUND_PLANE_COLOR, opacity=0.25, show_edges=False)
-
         highlight = tuple(self._api.viewport.state.highlight_color)
+        # Permanent Z=0 reference surface: a visual aid, and a floor for the drawing tools in an empty project.
+        ground_size = max(preset_distance(self._api) * 2, 20.0)
+
+        def add_ground():
+            ground = pv.Plane(center=(0, 0, 0), direction=(0, 0, 1), i_size=ground_size, j_size=ground_size)
+            return self.plotter.add_mesh(ground, color=_GROUND_PLANE_COLOR, opacity=0.25, show_edges=False)
+
+        items = [(("ground", ground_size), add_ground)]
+        specs = []
         for spec in build_scene(self._api):
             key = entity_key(spec.manager_attr, spec.entity) if spec.entity is not None else None
-            color = highlight if key in self._selected_keys else spec.color
+            selected = key in self._selected_keys
             # While drawing, mesh boxes and decorations must not intercept clicks meant for the floor or objects.
             pickable = not spec.helper and not (self._drawing and spec.entity_kind == "mesh")
-            extra = {"pbr": True, "metallic": spec.pbr[0], "roughness": spec.pbr[1]} if spec.pbr else {}
-            if spec.texture:
-                extra["texture"] = self._texture(spec.texture)
-                color = "white"                 # the image supplies the colour (a selection still tints it)
-                if key in self._selected_keys:
-                    color = highlight
-            actor = self.plotter.add_mesh(
-                spec.mesh, color=color, style=spec.style, opacity=spec.opacity, label=spec.label,
-                show_edges=spec.edges, edge_color="#101010",
-                smooth_shading=spec.smooth, split_sharp_edges=spec.smooth, pickable=pickable, **extra,
-            )
-            if spec.texture and spec.pbr:
-                tex = extra["texture"]          # physically based shading takes its colour image from the property
-                tex.SetUseSRGBColorSpace(True)
-                actor.GetProperty().SetBaseColorTexture(tex)
+            sig = (key, spec.entity_kind, spec.color, spec.style, spec.opacity, spec.label, spec.edges, spec.smooth,
+                   spec.pbr, hash(spec.texture), selected, pickable, mesh_digest(spec.mesh))
+            items.append((sig, lambda s=spec, k=key, sel=selected, pk=pickable: self._add_spec(s, k, sel, pk, highlight)))
+            specs.append((spec, key))
+        mode = self._api.viewport.state.render_mode
+        rebuilt, actors = self._diff.sync((ground_size, mode, highlight), items)
+        self._entity_lookup = {}
+        self._mesh_actors = []
+        for (spec, key), actor in zip(specs, actors[1:]):
             if spec.entity_kind == "mesh":
                 self._mesh_actors.append(actor)
             if spec.entity is not None:
                 self._entity_lookup[key] = (spec.manager_attr, spec.entity)
         self._selected_keys &= set(self._entity_lookup)
-        # clear() removed the lights, and an unlit scene is drawn flat (and cannot shade physically based materials)
-        set_lights(self.plotter)
+        if rebuilt:     # clear() removed the lights, and an unlit scene is drawn flat (and cannot shade PBR materials)
+            set_lights(self.plotter)
         self._draw_decorations()
-        self._environment.apply(self.plotter, self._api.viewport.state.render_mode == "realistic")
+        self._environment.apply(self.plotter, mode == "realistic")
         self._draw_preview()
         self.plotter.render()
-
-    def _texture(self, data: str):
-        """The ``pv.Texture`` for base64 image data, decoded once and kept (a refresh redraws every actor)."""
-        cache = self.__dict__.setdefault("_textures", {})
-        if data not in cache:
-            import base64
-            import io
-            import numpy as np
-            import pyvista as pv
-            from PIL import Image
-            img = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
-            cache.pop(next(iter(cache))) if len(cache) >= 16 else None      # bounded: the oldest decoded texture goes first
-            cache[data] = pv.Texture(np.asarray(img))
-        return cache[data]
 
     def _draw_decorations(self) -> None:
         """Reference grid, orientation axes and device name labels (View > Show, Devices > Device Labels)."""

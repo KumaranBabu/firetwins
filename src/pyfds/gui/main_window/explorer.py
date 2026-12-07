@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QAbstractItemView, QTreeWidget, QTreeWidgetItem
 
 from pyfds.api import FdsApi
 from pyfds.gui.icons import icon_for_entity, icon_for_text
+from pyfds.gui.refresh_coalescer import RefreshCoalescer
 
 from .shared import (
     _ENTITY_COLLECTIONS,
@@ -35,14 +36,16 @@ class ProjectExplorer(QTreeWidget):
         self._api = api
         self._categories: Dict[str, QTreeWidgetItem] = {}
         self._filter = ""
+        self._last_signature: Optional[Tuple] = None
         self.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self._coalescer = RefreshCoalescer(self, lambda: self.refresh())
         self._sub_ids = [api.subscribe(t, self._on_event) for t in _REFRESH_EVENTS]
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(self._on_context_menu_requested)
         self.refresh()
 
     def _on_event(self, event) -> None:
-        self.refresh()
+        self._coalescer.request()
 
     def _on_context_menu_requested(self, pos) -> None:
         item = self.itemAt(pos)
@@ -54,6 +57,10 @@ class ProjectExplorer(QTreeWidget):
     def refresh(self) -> None:
         """Rebuild the tree; the selection, the folders the user collapsed, the scroll position and the filter
         survive (entities still present stay selected)."""
+        sig = self._signature()
+        if sig == self._last_signature:            # a property edit that no row shows: nothing to rebuild (review M12)
+            return
+        self._last_signature = sig
         keep = self.selected_entities()
         collapsed = self._collapsed_paths()
         scroll = self.verticalScrollBar().value()
@@ -67,6 +74,29 @@ class ProjectExplorer(QTreeWidget):
             self.blockSignals(False)
         self.verticalScrollBar().setValue(scroll)
         self.itemSelectionChanged.emit()
+
+    def _signature(self) -> Tuple:
+        """Everything a rebuild would show: row texts, icons (enabled, device quantity), group members, info rows."""
+        api = self._api
+
+        def rows(attr: str) -> Tuple:
+            out = []
+            for e in getattr(api, attr).all():
+                member_ids = tuple(id(m) for m in api.groups.members(e.name)) if attr == "groups" else ()
+                out.append((id(e), getattr(e, "name", None), getattr(e, "enabled", True),
+                            getattr(e, "quantity", None) if attr == "devices" else None, member_ids))
+            return tuple(out)
+
+        parts = []
+        for _label, kind, payload in _NAV_TREE:
+            if kind == "collection":
+                parts.append(rows(payload))
+            elif kind == "folder":
+                parts.append(tuple(rows(attr) for _l, attr in payload))
+        views = tuple(v.name for v in api.views.all())
+        tags = tuple(sorted((t, 1) for e in api.project.all_entities for t in (getattr(e, "tags", None) or [])))
+        checks = tuple((c["name"], c["enabled"]) for c in api.validation.checks())
+        return (tuple(parts), views, api.views.active, tags, checks)
 
     # -- expansion and filter -------------------------------------------------------------
     @staticmethod

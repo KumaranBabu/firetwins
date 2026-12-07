@@ -255,7 +255,7 @@ def _skip_real_renders_without_opengl(monkeypatch):
 
 #: tests that look at rendered pixels or drive a live results window: meaningless without OpenGL
 _NEEDS_OPENGL = {"test_results_window.py", "test_results_window_record.py", "test_viewer_pick.py",
-                 "test_viewer_golden.py", "test_viewer_v13.py"}
+                 "test_viewer_golden.py", "test_viewer_v13.py", "test_viewer_tools_cli.py"}
 
 
 def pytest_collection_modifyitems(config, items):

@@ -69,37 +69,30 @@ class DeviceReader:
 
         results: Dict[str, ReaderResult] = {}
         try:
+            # Stream the file: only the two header rows and the float columns are held, not every row as strings (L14).
             with path.open(newline="", encoding="utf-8-sig") as fh:
                 reader = csv.reader(fh)
-                rows = list(reader)
-
-            if len(rows) < 3:
+                first, second = next(reader, None), next(reader, None)
+                if first is None or second is None:
+                    logger.warning("DeviceReader: too few rows in %s", filepath)
+                    return results
+                # Real FDS writes the UNITS row first and the names row ("Time", "HRR", ...) second;
+                # older/hand-made files have them the other way round. Go by where "Time" is.
+                headers = [h.strip() for h in first]
+                units   = [u.strip() for u in second]
+                if headers and units and units[0].lower() == "time" and headers[0].lower() != "time":
+                    headers, units = units, headers
+                n_cols = len(headers)
+                columns: List[List[float]] = [[] for _ in range(n_cols)]
+                for row in reader:
+                    for i in range(n_cols):           # a short row is padded with NaN so every column stays aligned
+                        try:
+                            columns[i].append(float(row[i]))
+                        except (ValueError, IndexError):
+                            columns[i].append(float("nan"))
+            if not columns or not columns[0]:
                 logger.warning("DeviceReader: too few rows in %s", filepath)
                 return results
-
-            # Row 0: column headers (device names / "Time")
-            # Row 1: units
-            headers = [h.strip() for h in rows[0]]
-            units   = [u.strip() for u in rows[1]]
-            # Real FDS writes the UNITS row first and the names row ("Time", "HRR", ...) second;
-            # older/hand-made files have them the other way round. Go by where "Time" is.
-            if headers and units and units[0].lower() == "time" and headers[0].lower() != "time":
-                headers, units = units, headers
-
-            # Remaining rows: numeric data
-            data_rows = rows[2:]
-            if not data_rows:
-                return results
-
-            n_cols = len(headers)
-            columns: List[List[float]] = [[] for _ in range(n_cols)]
-
-            for row in data_rows:
-                for i in range(n_cols):               # a short row is padded with NaN so every column stays aligned
-                    try:
-                        columns[i].append(float(row[i]))
-                    except (ValueError, IndexError):
-                        columns[i].append(float("nan"))
 
             time_arr = np.array(columns[0], dtype=float)
 

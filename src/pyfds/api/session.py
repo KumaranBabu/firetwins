@@ -4,8 +4,8 @@ FireTwins Session Manager
 A ``Session`` wraps a live ``FdsProject`` together with its on-disk path,
 dirty-tracking, undo/redo history, and auto-save state.
 
-``SessionManager`` handles multiple concurrent sessions (e.g., two scenarios
-open side-by-side in a future tabbed GUI).
+Several open projects are handled by ``FdsApi.session`` (``pyfds.api.project.SessionManager``); the duplicate
+pool class that used to live here was removed (review L13).
 
 All persistence is delegated to ``pyfds.io.serializer.Serializer``; this
 module only tracks lifecycle state.
@@ -152,116 +152,3 @@ class Session:
         dirty = " [dirty]" if self.is_dirty else ""
         path = str(self.filepath) if self.filepath else "<unsaved>"
         return f"<Session id={self.session_id[:8]} path={path!r}{dirty}>"
-
-
-# ---------------------------------------------------------------------------
-# SessionManager
-# ---------------------------------------------------------------------------
-
-class SessionManager:
-    """
-    Manages a pool of open ``Session`` objects.
-
-    The concept maps directly to an "open files" manager in a future tabbed
-    GUI — each tab is a Session. Headless scripts typically have exactly one.
-
-    Not the object behind ``FdsApi.session``: that is ``pyfds.api.project.SessionManager`` (open/save/close of the
-    projects of one ``FdsApi``). This older pool of ``Session`` objects is kept because it is exported as
-    ``pyfds.SessionManager``; new code should use ``api.session``.
-    """
-
-    def __init__(self) -> None:
-        self._sessions: Dict[str, Session] = {}
-        self._active_id: Optional[str] = None
-        self._lock = threading.Lock()
-
-    # ── Session lifecycle ────────────────────────────────────────────────────
-
-    def new_session(self, project: Any, filepath: Optional[str] = None) -> Session:
-        """Create and register a new session, making it the active one."""
-        session = Session(project, filepath)
-        with self._lock:
-            self._sessions[session.session_id] = session
-            self._active_id = session.session_id
-        logger.debug("SessionManager: new session %s", session.session_id[:8])
-        return session
-
-    def open(self, filepath: str) -> Session:
-        """
-        Load a project from *filepath* into a new session.
-
-        Accepts `.fds` or `.pyfds` files.  Returns the new active session.
-        """
-        from pyfds.domain.model import FdsProject
-        session = self.new_session(FdsProject())
-        session.load(filepath)
-        return session
-
-    def close(self, session_id: str, force: bool = False) -> None:
-        """
-        Close a session.
-
-        Parameters
-        ----------
-        session_id : str
-            The ID of the session to close.
-        force : bool
-            If False and the session is dirty, raises ``RuntimeError``.
-        """
-        with self._lock:
-            session = self._sessions.get(session_id)
-            if session is None:
-                return
-            if session.is_dirty and not force:
-                raise RuntimeError(
-                    f"Session {session_id[:8]} has unsaved changes. "
-                    "Pass force=True to discard."
-                )
-            session.disable_auto_save()
-            del self._sessions[session_id]
-            if self._active_id == session_id:
-                # Activate the most-recently-created remaining session
-                remaining = list(self._sessions.values())
-                self._active_id = remaining[-1].session_id if remaining else None
-        logger.debug("SessionManager: closed session %s", session_id[:8])
-
-    def close_all(self, force: bool = True) -> None:
-        """Close all open sessions."""
-        for sid in list(self._sessions.keys()):
-            self.close(sid, force=force)
-
-    # ── Access ───────────────────────────────────────────────────────────────
-
-    @property
-    def active(self) -> Optional[Session]:
-        """The currently active session."""
-        if self._active_id:
-            return self._sessions.get(self._active_id)
-        return None
-
-    def set_active(self, session_id: str) -> None:
-        """Switch the active session."""
-        if session_id not in self._sessions:
-            raise KeyError(f"No session with id {session_id!r}")
-        self._active_id = session_id
-
-    def get(self, session_id: str) -> Optional[Session]:
-        return self._sessions.get(session_id)
-
-    @property
-    def all_sessions(self) -> List[Session]:
-        return list(self._sessions.values())
-
-    @property
-    def count(self) -> int:
-        return len(self._sessions)
-
-    # ── Diagnostics ──────────────────────────────────────────────────────────
-
-    def status(self) -> List[Dict[str, Any]]:
-        """Return a list of session metadata dicts (safe for GUI display)."""
-        return [s.to_dict() for s in self._sessions.values()]
-
-    def __repr__(self) -> str:
-        active = self._active_id[:8] if self._active_id else "none"
-        return f"<SessionManager sessions={self.count} active={active}>"

@@ -45,7 +45,8 @@ from pyfds.core.exceptions import (
     FdsJobError, FdsNotFoundError, FdsTimeoutError, FdsBinaryError,
 )
 from pyfds.core.config     import FdsConfig, get_config
-from pyfds.api.session     import Session, SessionManager
+from pyfds.api.session     import Session
+from pyfds.api.project     import SessionManager
 from pyfds.core.state      import StateSnapshot, StateManager, build_snapshot
 from pyfds.core.selection  import SelectionManager, SelectionMode, SelectionSnapshot
 from pyfds.core.viewport   import (

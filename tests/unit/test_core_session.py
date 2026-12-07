@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from unittest.mock import MagicMock, patch
 
-from pyfds.api.session import Session, SessionManager
+from pyfds.api.session import Session
 
 
 # ---------------------------------------------------------------------------
@@ -160,85 +160,3 @@ class TestSessionLoad:
 # ---------------------------------------------------------------------------
 # SessionManager
 # ---------------------------------------------------------------------------
-
-class TestSessionManager:
-    def test_new_session_registered(self):
-        mgr = SessionManager()
-        s = mgr.new_session(_make_project())
-        assert mgr.get(s.session_id) is s
-
-    def test_new_session_becomes_active(self):
-        mgr = SessionManager()
-        s = mgr.new_session(_make_project())
-        assert mgr.active is s
-
-    def test_count_increments(self):
-        mgr = SessionManager()
-        mgr.new_session(_make_project())
-        mgr.new_session(_make_project())
-        assert mgr.count == 2
-
-    def test_all_sessions_returns_list(self):
-        mgr = SessionManager()
-        mgr.new_session(_make_project())
-        mgr.new_session(_make_project())
-        assert len(mgr.all_sessions) == 2
-
-    def test_close_clean_session(self):
-        mgr = SessionManager()
-        s = mgr.new_session(_make_project())
-        mgr.close(s.session_id)
-        assert mgr.count == 0
-
-    def test_close_dirty_raises_without_force(self):
-        mgr = SessionManager()
-        s = mgr.new_session(_make_project())
-        s.mark_dirty()
-        with pytest.raises(RuntimeError, match="unsaved"):
-            mgr.close(s.session_id, force=False)
-
-    def test_close_dirty_with_force(self):
-        mgr = SessionManager()
-        s = mgr.new_session(_make_project())
-        s.mark_dirty()
-        mgr.close(s.session_id, force=True)
-        assert mgr.count == 0
-
-    def test_close_unknown_id_no_error(self):
-        mgr = SessionManager()
-        mgr.close("nonexistent-id")
-
-    def test_close_all(self):
-        mgr = SessionManager()
-        mgr.new_session(_make_project())
-        mgr.new_session(_make_project())
-        mgr.close_all()
-        assert mgr.count == 0
-
-    def test_set_active_switches_session(self):
-        mgr = SessionManager()
-        s1 = mgr.new_session(_make_project())
-        s2 = mgr.new_session(_make_project())
-        mgr.set_active(s1.session_id)
-        assert mgr.active is s1
-
-    def test_set_active_unknown_raises(self):
-        mgr = SessionManager()
-        with pytest.raises(KeyError):
-            mgr.set_active("bad-id")
-
-    def test_active_none_when_empty(self):
-        mgr = SessionManager()
-        assert mgr.active is None
-
-    def test_status_returns_list_of_dicts(self):
-        mgr = SessionManager()
-        mgr.new_session(_make_project())
-        status = mgr.status()
-        assert isinstance(status, list)
-        assert "session_id" in status[0]
-
-    def test_repr_contains_count(self):
-        mgr = SessionManager()
-        mgr.new_session(_make_project())
-        assert "sessions=1" in repr(mgr)

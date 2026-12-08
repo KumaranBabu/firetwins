@@ -370,9 +370,9 @@ def test_run_simulation_opens_the_dialog_in_parallel_for_several_meshes(win, mon
 
 
 def test_run_simulation_starts_what_the_dialog_returns(win, monkeypatch, tmp_path):
-    win._open_smokeview_action.setChecked(False)
+    win._open_smokeview_after_run = False
     def accept(self):
-        assert self.smokeview_box.isChecked() is False                  # seeded from the Run menu toggle
+        assert self.smokeview_box.isChecked() is False                  # seeded from the remembered choice
         self.smokeview_box.setChecked(True)
         return QDialog.Accepted
     monkeypatch.setattr(RunDialog, "exec", accept)
@@ -380,7 +380,7 @@ def test_run_simulation_starts_what_the_dialog_returns(win, monkeypatch, tmp_pat
                                                                   open_smokeview=True))
     assert win._on_run_simulation() is win.api.solvers.handle
     assert ("local", str(tmp_path), 2, True) in win.api.solvers.calls
-    assert win._open_smokeview_action.isChecked() and not win._run_action.isEnabled()
+    assert win._open_smokeview_after_run is True and not win._run_action.isEnabled()
 
 
 # -- &TIME / &DUMP sanity -------------------------------------------------------------------------------------

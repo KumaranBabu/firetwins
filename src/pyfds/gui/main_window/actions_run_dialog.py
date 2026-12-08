@@ -28,15 +28,12 @@ class ActionsRunDialogMixin:
         report = None
         if setup is None:
             dialog = RunDialog(self.api, mode, self, show_checks=getattr(self, "_on_validate", None))
-            smokeview = getattr(self, "_open_smokeview_action", None)
-            if smokeview is not None:
-                dialog.smokeview_box.setChecked(smokeview.isChecked())
+            dialog.smokeview_box.setChecked(getattr(self, "_open_smokeview_after_run", True))
             self._run_dialog = dialog
             if dialog.exec() != QDialog.Accepted:
                 return None
             setup, report = dialog.setup(), dialog.report
-            if smokeview is not None:
-                smokeview.setChecked(setup.open_smokeview)
+            self._open_smokeview_after_run = setup.open_smokeview
         try:
             handle = run_model.start(self.api, setup, report)
         except Exception as exc:

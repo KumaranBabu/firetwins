@@ -54,10 +54,7 @@ class MenusRunResultsMixin:
         self._run_cloud_action = run_menu.addAction("Run FDS Clo&ud / Remote...", lambda: self._on_run_dialog("cloud"))
         run_menu.addAction("&Resume Simulation...", self._on_resume_simulation)
 
-        # Smokeview integration
-        self._open_smokeview_action = run_menu.addAction("Open &Smokeview After Run")
-        self._open_smokeview_action.setCheckable(True)
-        self._open_smokeview_action.setChecked(True)
+        self._open_smokeview_after_run = True       # remembered from the Run dialog's checkbox (no menu item for it)
 
         run_menu.addSeparator()
         run_menu.addAction("&OpenMP Environment...", self._on_openmp_environment)

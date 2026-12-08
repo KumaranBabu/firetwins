@@ -126,6 +126,7 @@ class _MonitorBody:
         self.open_results = open_results
         self.state = "idle"
         self.since: Optional[float] = None
+        self.steps_progress: Optional[Callable] = None     # (folder, chid, t_end) -> dict; the main window supplies it
 
         # compact: one status row on top, the curve and the solver log side by side below, so a short dock shows all of it
         root = QVBoxLayout(self)
@@ -234,10 +235,9 @@ class _MonitorBody:
         t, self.state = progress_from_text(text, self.t_end) if text is not None else (0.0, "waiting")
         # FDS writes the .out log in bursts but <CHID>_steps.csv live: take the later of the two (the status bar uses it too)
         try:
-            from pyfds.execution.progress import read_progress as _steps_progress
             steps = self.out_file.with_name(self.out_file.stem + "_steps.csv")
-            info = (_steps_progress(str(self.out_file.parent), self.out_file.stem, self.t_end)
-                    if self._fresh(steps) or self._fresh(self.out_file) else {"time": None})
+            info = (self.steps_progress(str(self.out_file.parent), self.out_file.stem, self.t_end)
+                    if self.steps_progress and (self._fresh(steps) or self._fresh(self.out_file)) else {"time": None})
         except Exception:
             info = {"time": None}
         if info["time"] is not None and info["time"] > t:

@@ -24,6 +24,7 @@ class PanelsMixin:
 
         self.validation_panel = ValidationPanel(self)
         self.run_panel = RunMonitorPanel(self)
+        self.run_panel.steps_progress = self.api.solvers.folder_progress
         self.run_panel.on_stop = self._on_stop_simulation
         self.run_panel.on_pause = self._on_pause_run
         self.run_panel.on_resume = self._on_continue_run

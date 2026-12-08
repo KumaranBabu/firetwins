@@ -152,6 +152,11 @@ class SolverManager:
         info["text"] = describe(info)
         return info
 
+    def folder_progress(self, folder: str, chid: str, t_end: Optional[float] = None) -> Dict[str, Any]:
+        """Like :meth:`progress`, for the files of any run in *folder* (one this program did not start)."""
+        from pyfds.execution.progress import read_progress
+        return read_progress(folder, chid, t_end)
+
     # -- local and parallel runs, stopping, model preview (F6) -----------------------------------------
     def run_local(self, output_dir: str, num_processes: int = 1, dry_run: bool = False,
                   validate_first: bool = True, timeout: Optional[float] = None, on_line=None):

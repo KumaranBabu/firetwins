@@ -201,3 +201,12 @@ def test_run_monitor_ignores_files_left_over_from_an_earlier_run(app, tmp_path):
     mon.watch(str(d), "case", 20.0, since=time.time() + 60)      # a new run starts: those files are stale
     assert mon.headline.text().startswith("Waiting") and mon.bar.value() == 0 and mon.plot.points == []
     assert not mon.results_button.isEnabled() and mon.timer.isActive()
+
+
+def test_run_monitor_follows_the_live_steps_file_when_the_log_is_still_empty(app, tmp_path):
+    (tmp_path / "case.out").write_text("")                          # FDS has not flushed its log yet
+    (tmp_path / "case_steps.csv").write_text("step,dt,.,t\n1,0.1,0,10.0\n")
+    mon = RunMonitorDialog(str(tmp_path), "case", 20.0, interval_ms=10_000)
+    mon.steps_progress = lambda folder, chid, t_end: {"time": 10.0}
+    mon.refresh()
+    assert mon.headline.text() == "Running" and mon.bar.value() == 500

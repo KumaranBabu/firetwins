@@ -113,6 +113,9 @@ def test_run_monitor_shows_running_then_done(app, tmp_path):
     _fake_run(tmp_path, finished=True)
     mon.refresh()
     assert mon.headline.text() == "Finished" and mon.bar.value() == 1000 and mon.results_button.isEnabled()
+    assert mon.timer.isActive()                 # keeps reading a few ticks: FDS may still be flushing the HRR file
+    for _ in range(7):
+        mon.refresh()
     assert not mon.timer.isActive()
 
 
@@ -189,3 +192,12 @@ def test_main_window_has_the_new_entries_and_no_placeholders_left_for_them(app, 
                     act.trigger()
     assert shown and "Start a run first" in shown[0]
     w.close()
+
+
+def test_run_monitor_ignores_files_left_over_from_an_earlier_run(app, tmp_path):
+    import time
+    d = _fake_run(tmp_path, finished=True)                   # a finished run is already in the folder
+    mon = RunMonitorDialog(str(d), "case", 20.0, interval_ms=10_000)
+    mon.watch(str(d), "case", 20.0, since=time.time() + 60)      # a new run starts: those files are stale
+    assert mon.headline.text().startswith("Waiting") and mon.bar.value() == 0 and mon.plot.points == []
+    assert not mon.results_button.isEnabled() and mon.timer.isActive()

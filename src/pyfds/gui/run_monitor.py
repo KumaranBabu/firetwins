@@ -5,6 +5,7 @@ started from this window and for one started elsewhere, and it never blocks the 
 """
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
@@ -124,6 +125,7 @@ class _MonitorBody:
         self.interval_ms = interval_ms
         self.open_results = open_results
         self.state = "idle"
+        self.since: Optional[float] = None
 
         # compact: one status row on top, the curve and the solver log side by side below, so a short dock shows all of it
         root = QVBoxLayout(self)
@@ -204,8 +206,11 @@ class _MonitorBody:
         if self.paused and live:
             self.headline.setText("Paused")
 
-    def watch(self, output_dir: str, chid: str, t_end: float, open_results: Optional[Callable[[], None]] = None) -> None:
-        """Follow the files of another run (a panel is reused from run to run)."""
+    def watch(self, output_dir: str, chid: str, t_end: float, open_results: Optional[Callable[[], None]] = None,
+              since: Optional[float] = None) -> None:
+        """Follow the files of another run (a panel is reused from run to run). *since* is the time (``time.time()``)
+        a run was started: files older than that are left over from an earlier run and are ignored."""
+        self.since = since
         self.out_file = Path(output_dir) / f"{chid}.out"
         self.hrr_file = Path(output_dir) / f"{chid}_hrr.csv"
         self.t_end = t_end
@@ -213,18 +218,38 @@ class _MonitorBody:
         self.open_results = open_results
         self.state = "waiting"
         self.paused = False
+        self._settle = 0
         self.timer.start(self.interval_ms)
         self.refresh()
 
+    def _fresh(self, path: Path) -> bool:
+        """The file exists and was not left over from before this run started."""
+        try:
+            return path.exists() and (self.since is None or os.path.getmtime(path) >= self.since - 1.0)
+        except OSError:
+            return False
+
     def refresh(self) -> None:
-        text = read_tail(self.out_file) if self.out_file.exists() else None        # only the tail, once per tick
+        text = read_tail(self.out_file) if self._fresh(self.out_file) else None        # only the tail, once per tick
         t, self.state = progress_from_text(text, self.t_end) if text is not None else (0.0, "waiting")
+        # FDS writes the .out log in bursts but <CHID>_steps.csv live: take the later of the two (the status bar uses it too)
+        try:
+            from pyfds.execution.progress import read_progress as _steps_progress
+            steps = self.out_file.with_name(self.out_file.stem + "_steps.csv")
+            info = (_steps_progress(str(self.out_file.parent), self.out_file.stem, self.t_end)
+                    if self._fresh(steps) or self._fresh(self.out_file) else {"time": None})
+        except Exception:
+            info = {"time": None}
+        if info["time"] is not None and info["time"] > t:
+            t = info["time"]
+        if self.state == "waiting" and info["time"] is not None:
+            self.state = "running"
         frac = 0.0 if self.t_end <= 0 else min(t / self.t_end, 1.0)
         self.bar.setValue(int(frac * 1000))
         headline = {"waiting": "Waiting for FDS to start...", "running": "Running", "done": "Finished",
                     "failed": "FDS stopped with an error"}[self.state]
         self.headline.setText(headline)
-        pts = read_hrr(self.hrr_file)
+        pts = read_hrr(self.hrr_file) if self._fresh(self.hrr_file) else []
         self.plot.set_points(pts)
         now = f"simulated {t:.1f} s of {self.t_end:g} s"
         if pts:
@@ -237,8 +262,13 @@ class _MonitorBody:
                 self.log.verticalScrollBar().setValue(self.log.verticalScrollBar().maximum())
         self.results_button.setEnabled(self.state == "done")
         if self.state in ("done", "failed"):
-            self.timer.stop()
+            # FDS flushes <CHID>_hrr.csv at its own pace: keep reading for a few ticks after the end so the curve is complete
+            self._settle = getattr(self, "_settle", 0) + 1
+            if self._settle > 6 or (pts and pts[-1][0] >= self.t_end * 0.99) or self.state == "failed":
+                self.timer.stop()
             self.paused = False
+        else:
+            self._settle = 0
         self._update_controls()
 
 

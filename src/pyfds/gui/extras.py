@@ -87,13 +87,13 @@ def install_extras(w) -> None:
         w._results_viewer = dlg                       # keep it alive (non-modal)
         dlg.show()
 
-    def monitor(output_dir: Optional[str] = None) -> None:
+    def monitor(output_dir: Optional[str] = None, since: Optional[float] = None) -> None:
         out = output_dir or getattr(w, "_last_run_dir", None)
         if not out:
             QMessageBox.information(w, "Monitor Simulation", "Start a run first (Analysis > Run Simulation).")
             return
         w.run_panel.watch(out, api.project.chid, api.project.params.t_end,
-                          lambda: results_window(str(Path(out) / f"{api.project.chid}.smv")))
+                          lambda: results_window(str(Path(out) / f"{api.project.chid}.smv")), since=since)
         w._show_messages(w.run_panel)
 
     # -- Draw -------------------------------------------------------------------

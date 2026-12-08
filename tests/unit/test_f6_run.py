@@ -185,7 +185,7 @@ def win(api, monkeypatch):
     from pyfds.gui.main_window import MainWindow
     w = MainWindow(api)
     w.api.solvers = FakeSolvers()
-    w._show_run_monitor = lambda d: None
+    w._show_run_monitor = lambda d, **kw: None
     shown = []
     for name in ("information", "warning", "critical"):
         monkeypatch.setattr(QMessageBox, name, lambda *a, _n=name, **k: shown.append((_n, a[1], a[2])))

@@ -1,6 +1,7 @@
 """Run FDS dialogs, stop / cancel, MPI preview, and the Results-menu entries that open the in-app viewer (step F6)."""
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Any, Optional
 
@@ -48,7 +49,7 @@ class ActionsRunDialogMixin:
         self._run_handle, self._run_setup = handle, setup
         self._last_run_dir = setup.output_dir
         if setup.mode != "cloud":
-            getattr(self, "_show_run_monitor", lambda d: None)(setup.output_dir)
+            getattr(self, "_show_run_monitor", lambda d, **kw: None)(setup.output_dir, since=time.time())
         self._set_run_actions(running=handle.state not in _FINISHED)
         self.statusBar().showMessage(f"{setup.mode.title()} run started in {setup.output_dir}")
         timer = QTimer(self)

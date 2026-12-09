@@ -149,34 +149,51 @@ class ResultsDatasetPrimitivesMixin:
         return [VectorField(leaf.label, "VELOCITY", "m/s", pts, vec, np.linalg.norm(vec, axis=1))]
 
     # boundaries
-    def _boundary(self, leaf: NavNode, t: float) -> List[object]:
-        s: BoundaryStream = self.stream("boundary", leaf.files[0])
+    def _boundary_geometry(self, s: BoundaryStream, leaf: NavNode):
+        """Per patch: (index, x, y, z, normal axis, plane position, offset into a frame's values). It depends only on the
+        patch list and the mesh, so it is built once per file (a model can have thousands of patches)."""
+        cache = self.__dict__.setdefault("_bgeom", {})
+        key = (s.path, leaf.mesh)
+        geo = cache.get(key)
+        if geo is not None:
+            return geo
         mesh = self.run.mesh(leaf.mesh)
-        k0, k1, a = self._pick(s.times, t)
-        f0 = s.frame(k0)
-        f1 = s.frame(k1) if k1 is not None else None
-        out = []
+        nodes = [mesh.node_coords(a_) for a_ in range(3)]
+        geo, off = [], 0
         for p, patch in enumerate(s.patches):
-            vals = f0[p] if f1 is None else (1 - a) * f0[p] + a * f1[p]
-            vals, units = self._convert(vals, leaf.units)
+            size = s.sizes[p]
             i1, i2, j1, j2, k_1, k_2 = patch[:6]
             idx = [(i1, i2), (j1, j2), (k_1, k_2)]
             shape = tuple(hi - lo + 1 for lo, hi in idx)
             singles = [n == 1 for n in shape]
-            if sum(singles) != 1 or vals.size != int(np.prod(shape)):
-                continue
-            d = singles.index(True)
-            axes = []
-            for a_ in range(3):
-                nodes = mesh.node_coords(a_)
-                axes.append(nodes[np.clip(np.arange(idx[a_][0], idx[a_][1] + 1), 0, len(nodes) - 1)])
-            keep = [x for x in range(3) if x != d]
-            A, B = np.meshgrid(axes[keep[0]], axes[keep[1]], indexing="ij")
-            coords: List[Optional[np.ndarray]] = [None, None, None]
-            coords[keep[0]], coords[keep[1]], coords[d] = A, B, np.full_like(A, float(axes[d][0]))
-            v2 = np.squeeze(vals.reshape(shape, order="F"), axis=d)
-            out.append(GridSurface(leaf.label, leaf.quantity, units, coords[0], coords[1], coords[2], v2.astype(float),
-                                   "xyz"[d], float(axes[d][0])))
+            if sum(singles) == 1:
+                d = singles.index(True)
+                axes = [nodes[a_][np.clip(np.arange(idx[a_][0], idx[a_][1] + 1), 0, len(nodes[a_]) - 1)] for a_ in range(3)]
+                keep = [x for x in range(3) if x != d]
+                A, B = np.meshgrid(axes[keep[0]], axes[keep[1]], indexing="ij")
+                coords: List[Optional[np.ndarray]] = [None, None, None]
+                coords[keep[0]], coords[keep[1]], coords[d] = A, B, np.full_like(A, float(axes[d][0]))
+                geo.append((p, coords, d, shape, float(axes[d][0]), off))
+            off += size
+        cache[key] = geo
+        return geo
+
+    def _boundary(self, leaf: NavNode, t: float) -> List[object]:
+        s: BoundaryStream = self.stream("boundary", leaf.files[0])
+        k0, k1, a = self._pick(s.times, t)
+        f0 = s.frame(k0)
+        flat = np.concatenate(f0) if f0 else np.zeros(0, np.float32)
+        if k1 is not None:
+            flat = (1 - a) * flat + a * np.concatenate(s.frame(k1))
+        total = sum(s.sizes)
+        if flat.size != total:                                   # a short record: the file is still being written
+            return []
+        flat, units = self._convert(flat, leaf.units)             # one conversion for all patches
+        flat = flat.astype(float, copy=False)
+        out = []
+        for p, coords, d, shape, plane, off in self._boundary_geometry(s, leaf):
+            v2 = np.squeeze(flat[off:off + s.sizes[p]].reshape(shape, order="F"), axis=d)
+            out.append(GridSurface(leaf.label, leaf.quantity, units, coords[0], coords[1], coords[2], v2, "xyz"[d], plane))
         return out
 
     # smoke / fire / plot3d

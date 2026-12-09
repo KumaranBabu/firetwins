@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyfds"
-version = "0.3.1"
+version = "0.3.2"
 description = "Python backend for NIST Fire Dynamics Simulator (FDS) and Smokeview (SMV)"
 readme = "README.md"
 requires-python = ">=3.10"

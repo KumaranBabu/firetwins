@@ -1,7 +1,9 @@
 """Record files and helpers shared by the stream readers."""
 from __future__ import annotations
 
+import base64
 import json
+import mmap
 import os
 import struct
 from pathlib import Path
@@ -10,7 +12,7 @@ from typing import List, Tuple
 import numpy as np
 
 
-CACHE_VERSION = 1
+CACHE_VERSION = 2          # 2: record offsets stored as a binary block (JSON lists of 200,000 numbers took ~0.5 s to read)
 
 
 class StreamError(ValueError):
@@ -48,8 +50,8 @@ class RecordFile:
             size = os.path.getsize(self.path)
             if c.get("v") != CACHE_VERSION or c.get("sig") != self._signature() or c.get("end", 0) > size:
                 return
-            flat = c["records"]
-            self._rec = [(flat[i], flat[i + 1]) for i in range(0, len(flat), 2)]
+            arr = np.frombuffer(base64.b64decode(c["rec64"]), dtype="<i8").reshape(-1, 2)
+            self._rec = list(zip(arr[:, 0].tolist(), arr[:, 1].tolist()))
             self._end = c["end"]
             t = c.get("times")
             if t and t.get("n") == len(self._rec) and t.get("end") == self._end:
@@ -60,10 +62,10 @@ class RecordFile:
     def _save_cache(self) -> None:
         if not self.use_cache:
             return
-        flat = [x for r in self._rec for x in r]
+        rec64 = base64.b64encode(np.array(self._rec, dtype="<i8").tobytes()).decode("ascii") if self._rec else ""
         try:
             Path(self.cache_path).write_text(encoding="utf-8", data=json.dumps({"v": CACHE_VERSION, "sig": self._signature(), "end": self._end,
-                                                         "records": flat, **self._times_json()}))
+                                                         "rec64": rec64, **self._times_json()}))
         except OSError:
             pass                                       # read-only folder: the cache is only a speed-up
 
@@ -75,17 +77,19 @@ class RecordFile:
         """Index records written since the last call (a running FDS appends); returns how many were added."""
         size = os.path.getsize(self.path)
         added = 0
-        with open(self.path, "rb") as fh:
-            pos = self._end
-            while pos + 4 <= size:
-                fh.seek(pos)
-                n = struct.unpack("<i", fh.read(4))[0]
-                if n < 0 or pos + 8 + n > size:         # incomplete tail record: wait for FDS to finish writing it
-                    break
-                self._rec.append((pos + 4, n))
-                pos += 8 + n
-                added += 1
-            self._end = pos
+        if size - self._end >= 8:
+            with open(self.path, "rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                # one pass over the memory map: no system call per record (a boundary file has 100,000+ of them)
+                size = min(size, len(mm))
+                pos, unpack, rec = self._end, struct.unpack_from, self._rec
+                while pos + 4 <= size:
+                    n = unpack("<i", mm, pos)[0]
+                    if n < 0 or pos + 8 + n > size:         # incomplete tail record: wait for FDS to finish writing it
+                        break
+                    rec.append((pos + 4, n))
+                    pos += 8 + n
+                    added += 1
+                self._end = pos
         if added:
             self._save_cache()
         return added

@@ -22,6 +22,73 @@ from .quality import volume_mapper
 from .scene_adapter_common import _box_mesh, _lut
 
 
+class MergedSurface:
+    """Every GridSurface patch of one result (a boundary file has one per obstruction face) as ONE mesh and ONE actor.
+
+    Drawing them one by one gave one actor per patch with the same name, so each replaced the one before (only the last
+    patch showed) and a model with thousands of patches took half a minute per frame."""
+
+    def __init__(self, prims, mesh) -> None:
+        self.prims, self.mesh = list(prims), mesh
+        self.quantity = prims[0].quantity
+        self.units = getattr(prims[0], "units", "")
+
+
+def merge_surfaces(items):
+    """``frame.items`` with the GridSurface patches of each result merged; everything else is passed through."""
+    groups: dict = {}
+    for i, (node, prim) in enumerate(items):
+        if isinstance(prim, GridSurface):
+            groups.setdefault((node.id, prim.quantity), []).append(i)
+    if not groups:
+        return list(items)
+    out, done = [], set()
+    for i, (node, prim) in enumerate(items):
+        if i in done:
+            continue
+        if not isinstance(prim, GridSurface):
+            out.append((node, prim))
+            continue
+        idx = groups[(node.id, prim.quantity)]
+        done.update(idx)
+        prims = [items[j][1] for j in idx]
+        mesh = _surface_mesh(prims)
+        if mesh is None:                                       # not plain 2D patches: draw them as before
+            out.extend(items[j] for j in idx)
+            for j in idx:
+                done.add(j)
+        else:
+            out.append((node, MergedSurface(prims, mesh)))
+    return out
+
+
+def _surface_mesh(prims):
+    pts, faces, vals, base = [], [], [], 0
+    for p in prims:
+        x, y, z, v = (np.asarray(a) for a in (p.x, p.y, p.z, p.values))
+        if not (x.shape == y.shape == z.shape == v.shape):
+            return None
+        keep = [ax for ax, n in enumerate(x.shape) if n > 1]
+        if len(keep) != 2:
+            if len(keep) < 2 and x.size == 1:
+                continue
+            return None
+        sq = tuple(slice(None) if ax in keep else 0 for ax in range(x.ndim))
+        x, y, z, v = x[sq], y[sq], z[sq], v[sq]
+        a, b = x.shape
+        pts.append(np.column_stack([x.ravel(), y.ravel(), z.ravel()]))
+        vals.append(v.ravel().astype(np.float32))
+        k = np.arange(a * b).reshape(a, b) + base
+        q = np.column_stack([k[:-1, :-1].ravel(), k[1:, :-1].ravel(), k[1:, 1:].ravel(), k[:-1, 1:].ravel()])
+        faces.append(np.column_stack([np.full(len(q), 4), q]).ravel())
+        base += a * b
+    if not pts:
+        return None
+    mesh = pv.PolyData(np.concatenate(pts).astype(np.float32), np.concatenate(faces).astype(np.int64))
+    mesh["v"] = np.concatenate(vals)
+    return mesh
+
+
 class SceneAdapterItemsMixin:
     def _draw_one(self, node, prim, bars: Dict[str, Any], viz: vm.ResultsVisualization) -> int:
         pl = self.pl
@@ -53,6 +120,9 @@ class SceneAdapterItemsMixin:
                 return 1
             return 0
         bar = bars.get(getattr(prim, "quantity", ""))
+        if isinstance(prim, MergedSurface):
+            self._add_scalar(prim.mesh, bar, node.id)
+            return 1
         if isinstance(prim, GridSurface):
             grid = pv.StructuredGrid(prim.x, prim.y, prim.z)
             grid["v"] = prim.values.ravel(order="F")

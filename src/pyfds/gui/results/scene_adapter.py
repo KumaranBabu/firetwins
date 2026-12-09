@@ -22,7 +22,9 @@ from .scene_adapter_extras import (  # noqa: F401  (re-exported)
     SceneAdapterExtrasMixin,
 )
 from .scene_adapter_items import (  # noqa: F401  (re-exported)
+    MergedSurface,
     SceneAdapterItemsMixin,
+    merge_surfaces,
 )
 
 
@@ -82,7 +84,7 @@ class SceneAdapter(SceneAdapterItemsMixin, SceneAdapterExtrasMixin):
         bars = {q: bar for q, _, bar in frame.colorbars}
         n = 0
         self._owners = {}
-        for node, prim in frame.items:
+        for node, prim in merge_surfaces(frame.items):
             try:
                 before = set(pl.renderer.actors)
                 n += self._draw_one(node, prim, bars, viz)
@@ -116,6 +118,9 @@ class SceneAdapter(SceneAdapterItemsMixin, SceneAdapterExtrasMixin):
         if name not in self._owners:
             return None
         node, prim = self._owners[name]
+        if isinstance(prim, MergedSurface):                       # the patch under the pointer
+            at = np.asarray(picker.GetPickPosition())
+            prim = min(prim.prims, key=lambda q: float(np.min((q.x - at[0]) ** 2 + (q.y - at[1]) ** 2 + (q.z - at[2]) ** 2)))
         label = node.label
         if label.startswith("Mesh") and "/" in node.id:            # "Mesh 1" alone says little: name the slice or quantity too
             label = f"{node.id.split('/')[-2]} / {label}"

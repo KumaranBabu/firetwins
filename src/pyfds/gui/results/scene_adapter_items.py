@@ -217,7 +217,7 @@ class SceneAdapterItemsMixin:
             alpha = (1.0 - np.exp(-vol.extinction * sp.smoke_opacity * sp.smoke_brightness * dx * 2.0))
             grid["a"] = np.clip(alpha, 0, 1).ravel(order="F")
             grid = self._uniform(grid, vol) if compat else grid
-            self.pl.add_volume(grid, scalars="a", cmap="gray_r", opacity="linear", clim=(0, 1), show_scalar_bar=False,
+            self.pl.add_volume(grid, scalars="a", cmap="gray_r", opacity="linear", clim=(0, 1), show_scalar_bar=False, n_colors=64,
                                name=node.id, shade=False, mapper=mapper)
             self._jitter(node.id, viz)
             return 1
@@ -225,7 +225,7 @@ class SceneAdapterItemsMixin:
             grid["h"] = vol.values.ravel(order="F")
             hi = float(np.nanmax(vol.values)) or 1.0
             grid = self._uniform(grid, vol) if compat else grid
-            self.pl.add_volume(grid, scalars="h", cmap="hot", opacity="linear", clim=(0, hi * sp.fire_brightness or hi),
+            self.pl.add_volume(grid, scalars="h", cmap="hot", opacity="linear", clim=(0, hi * sp.fire_brightness or hi), n_colors=64,
                                show_scalar_bar=False, name=node.id, shade=False, mapper=mapper)
             self._jitter(node.id, viz)
             return 1

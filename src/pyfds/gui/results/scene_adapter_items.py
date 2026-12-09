@@ -34,7 +34,7 @@ class MergedSurface:
         self.units = getattr(prims[0], "units", "")
 
 
-def merge_surfaces(items):
+def merge_surfaces(items, cache=None):
     """``frame.items`` with the GridSurface patches of each result merged; everything else is passed through."""
     groups: dict = {}
     for i, (node, prim) in enumerate(items):
@@ -52,7 +52,7 @@ def merge_surfaces(items):
         idx = groups[(node.id, prim.quantity)]
         done.update(idx)
         prims = [items[j][1] for j in idx]
-        mesh = _surface_mesh(prims)
+        mesh = _surface_mesh(prims, cache)
         if mesh is None:                                       # not plain 2D patches: draw them as before
             out.extend(items[j] for j in idx)
             for j in idx:
@@ -62,22 +62,32 @@ def merge_surfaces(items):
     return out
 
 
-def _surface_mesh(prims):
-    pts, faces, vals, base = [], [], [], 0
+def _surface_mesh(prims, cache=None):
+    """One mesh for the patches. The points and faces depend only on the patch geometry (the dataset hands out the same
+    coordinate arrays every frame), so with a *cache* they are built once and a frame only replaces the colour values."""
+    key = tuple(id(p.x) for p in prims)
+    hit = cache.get(key) if cache is not None else None
+    if hit is not None and len(hit[0]) == len(prims) and all(x is p.x for x, p in zip(hit[0], prims)):
+        _, mesh, sels = hit                                      # the cache holds the arrays, so their ids cannot be reused
+        mesh["v"] = np.concatenate([np.asarray(p.values)[sel].ravel() for p, sel in zip(prims, sels)]).astype(np.float32)
+        return mesh
+    pts, faces, vals, sels, kept, base = [], [], [], [], [], 0
     for p in prims:
         x, y, z, v = (np.asarray(a) for a in (p.x, p.y, p.z, p.values))
         if not (x.shape == y.shape == z.shape == v.shape):
             return None
         keep = [ax for ax, n in enumerate(x.shape) if n > 1]
         if len(keep) != 2:
-            if len(keep) < 2 and x.size == 1:
+            if x.size == 1:
                 continue
             return None
-        sq = tuple(slice(None) if ax in keep else 0 for ax in range(x.ndim))
-        x, y, z, v = x[sq], y[sq], z[sq], v[sq]
+        sel = tuple(slice(None) if ax in keep else 0 for ax in range(x.ndim))
+        x, y, z, v = x[sel], y[sel], z[sel], v[sel]
         a, b = x.shape
         pts.append(np.column_stack([x.ravel(), y.ravel(), z.ravel()]))
         vals.append(v.ravel().astype(np.float32))
+        sels.append(sel)
+        kept.append(p.x)
         k = np.arange(a * b).reshape(a, b) + base
         q = np.column_stack([k[:-1, :-1].ravel(), k[1:, :-1].ravel(), k[1:, 1:].ravel(), k[:-1, 1:].ravel()])
         faces.append(np.column_stack([np.full(len(q), 4), q]).ravel())
@@ -86,6 +96,10 @@ def _surface_mesh(prims):
         return None
     mesh = pv.PolyData(np.concatenate(pts).astype(np.float32), np.concatenate(faces).astype(np.int64))
     mesh["v"] = np.concatenate(vals)
+    if cache is not None and len(kept) == len(prims):          # (a skipped single-point patch would misalign the selectors)
+        if len(cache) > 64:
+            cache.clear()
+        cache[key] = (kept, mesh, sels)
     return mesh
 
 

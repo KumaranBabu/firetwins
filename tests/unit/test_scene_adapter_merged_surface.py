@@ -41,3 +41,16 @@ def test_patches_become_one_mesh_with_all_cells():
 def test_other_primitives_are_untouched():
     n = _Node()
     assert merge_surfaces([(n, "x")]) == [(n, "x")]
+
+
+def test_cached_mesh_is_reused_and_takes_the_new_colours():
+    first = [_patch(float(i)) for i in range(3)]
+    cache = {}
+    out1 = merge_surfaces([(_Node(), p) for p in first], cache)
+    m1, before = out1[0][1].mesh, out1[0][1].mesh["v"].copy()
+    again = [GridSurface(*_args(p.x[:, :, 0], p.y[:, :, 0], p.z[:, :, 0], p.values[:, :, 0] + 10.0)) for p in first]
+    for new, old in zip(again, first):
+        new.x, new.y, new.z = old.x, old.y, old.z                  # the dataset hands out the same coordinate arrays
+    out2 = merge_surfaces([(_Node(), p) for p in again], cache)
+    assert out2[0][1].mesh is m1 and len(cache) == 1
+    assert np.allclose(out2[0][1].mesh["v"], before + 10.0)

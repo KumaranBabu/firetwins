@@ -40,6 +40,7 @@ class SceneAdapter(SceneAdapterItemsMixin, SceneAdapterExtrasMixin):
         self.selection = None                      # the PickInfo that is highlighted (kept across redraws)
         self.selections: list = []                 # every highlighted PickInfo (Ctrl / Alt click adds one)
         self._n_highlights = 0
+        self._surface_cache: dict = {}             # merged boundary meshes by patch geometry (only the colours change per frame)
         self.fast_volumes = False                  # True: smoke / fire use the software mapper (set when the GPU one is slow)
 
     # -- camera ------------------------------------------------------------------------------------
@@ -84,7 +85,7 @@ class SceneAdapter(SceneAdapterItemsMixin, SceneAdapterExtrasMixin):
         bars = {q: bar for q, _, bar in frame.colorbars}
         n = 0
         self._owners = {}
-        for node, prim in merge_surfaces(frame.items):
+        for node, prim in merge_surfaces(frame.items, self._surface_cache):
             try:
                 before = set(pl.renderer.actors)
                 n += self._draw_one(node, prim, bars, viz)

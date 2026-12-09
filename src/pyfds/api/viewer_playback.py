@@ -117,14 +117,16 @@ class ViewerManagerPlaybackMixin:
         setting = self._DISABLED.get(leaf.kind)
         if setting and getattr(self.viz.rendering, setting) == "disabled":
             return []
-        key = (leaf.id, round(float(t), 6))
+        live = bool(self.live_lod and self.viz.rendering.level_of_detail)
+        key = (leaf.id, round(float(t), 6), live)
         hit = self._pcache.get(key)
         if hit is not None:
             self._pcache.move_to_end(key)
             return hit
         prims = (self._data3d_primitives(leaf, t) if leaf.kind.startswith("data3d_") else self.dataset.primitives(leaf, t))
         if self.viz.rendering.level_of_detail:
-            prims = [xf.thin_volume(p) if isinstance(p, RectilinearVolume) else p for p in prims]
+            nodes = self.LIVE_LOD_NODES if live else xf.LOD_MAX_NODES
+            prims = [xf.thin_volume(p, nodes) if isinstance(p, RectilinearVolume) else p for p in prims]
         self._pcache[key] = prims
         while len(self._pcache) > self.PCACHE_SIZE:
             self._pcache.popitem(last=False)

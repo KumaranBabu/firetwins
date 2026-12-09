@@ -132,7 +132,10 @@ def layout_primitive(p, layout: FloorLayout):
     return p
 
 
-def thin_volume(vol: RectilinearVolume, max_nodes: int = 1_500_000) -> RectilinearVolume:
+LOD_MAX_NODES = 1_500_000
+
+
+def thin_volume(vol: RectilinearVolume, max_nodes: int = LOD_MAX_NODES) -> RectilinearVolume:
     """Level of detail: keep every n-th node in each direction until the volume has at most *max_nodes* nodes."""
     n = vol.values.size
     if n <= max_nodes:

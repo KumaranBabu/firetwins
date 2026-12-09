@@ -27,6 +27,8 @@ class ResultsWindowTimebarMixin:
         self.slider = QSlider(Qt.Horizontal)
         self.slider.setMinimumWidth(320)
         self.slider.valueChanged.connect(self._seek)
+        self.slider.sliderPressed.connect(lambda: self._live_lod(True))          # coarse volumes while dragging ...
+        self.slider.sliderReleased.connect(lambda: self._live_lod(False))        # ... full quality when let go
         self.time_label = QLabel("-")
         self.speed = QDoubleSpinBox()
         self.speed.setRange(0.1, 100.0)
@@ -43,11 +45,19 @@ class ResultsWindowTimebarMixin:
         self.play_btn.setText("Pause" if playing else "Play")
         self.play_btn.setIcon(icon("pause" if playing else "play"))
 
+    def _live_lod(self, on: bool) -> None:
+        """Thinner 3D smoke / fire while the picture is moving; one full-quality redraw when it stops."""
+        if self.viewer.live_lod != on:
+            self.viewer.live_lod = on
+            if not on:
+                self.sync()
+
     def _play_pause(self) -> None:
         pb = self.viewer.playback
         if pb is None:
             return
         playing = pb.toggle()
+        self._live_lod(playing)
         self._play_ui(playing)
         self._last_tick = None
         if playing:
@@ -67,6 +77,7 @@ class ResultsWindowTimebarMixin:
         if not pb.playing:
             self._timer.stop()
             self._play_ui(False)
+            self.viewer.live_lod = False
         self.viewer.time = float(pb.time)
         self.sync()
 

@@ -246,3 +246,7 @@ class ViewerManager(ViewerManagerPlaybackMixin, ViewerManagerColorbarsMixin, Vie
     _DISABLED = {"data3d_slice": "data3d_slice_renderer", "data3d_iso": "data3d_renderer", "data3d_point": "data3d_renderer"}
 
     PCACHE_SIZE = 96
+    #: while playing or dragging the time slider the volumes are thinned much harder (set by the window; full quality returns
+    #: when the motion stops): 1M nodes took ~270 ms to draw, 130k nodes ~50 ms
+    LIVE_LOD_NODES = 250_000
+    live_lod = False

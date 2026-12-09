@@ -76,7 +76,7 @@ class ParticleStream(RecordFile):
     @property
     @_times_cache
     def times(self) -> np.ndarray:
-        return np.array([float(self.floats(i)[0]) for i in self._frames])
+        return self.first_floats(list(self._frames))
 
     def frame(self, k: int) -> List[Dict[str, np.ndarray]]:
         """Per class: ``positions`` (n, 3), ``tags`` (n,), ``values`` (n, nq)."""
@@ -147,7 +147,7 @@ class IsoStream(RecordFile):
     @property
     @_times_cache
     def times(self) -> np.ndarray:
-        return np.array([float(self.floats(t)[0]) for t, _ in self._frames])
+        return self.first_floats([t for t, _ in self._frames])
 
     def frame(self, k: int) -> List[Tuple[np.ndarray, np.ndarray]]:
         """Per level: vertices (n, 3) and 0-based triangles (m, 3)."""

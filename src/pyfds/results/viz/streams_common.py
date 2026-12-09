@@ -27,6 +27,7 @@ class RecordFile:
         self.use_cache = use_cache
         self._rec: List[Tuple[int, int]] = []        # (data offset, length)
         self._end = 0                                # file position after the last indexed record
+        self._ctimes = None                          # (records, end offset, times) kept in the cache file
         self._load_cache()
         self.refresh()
 
@@ -50,6 +51,9 @@ class RecordFile:
             flat = c["records"]
             self._rec = [(flat[i], flat[i + 1]) for i in range(0, len(flat), 2)]
             self._end = c["end"]
+            t = c.get("times")
+            if t and t.get("n") == len(self._rec) and t.get("end") == self._end:
+                self._ctimes = (t["n"], t["end"], np.array(t["t"], dtype=float))
         except (OSError, ValueError, KeyError):
             self._rec, self._end = [], 0
 
@@ -59,9 +63,13 @@ class RecordFile:
         flat = [x for r in self._rec for x in r]
         try:
             Path(self.cache_path).write_text(encoding="utf-8", data=json.dumps({"v": CACHE_VERSION, "sig": self._signature(), "end": self._end,
-                                                         "records": flat}))
+                                                         "records": flat, **self._times_json()}))
         except OSError:
             pass                                       # read-only folder: the cache is only a speed-up
+
+    def _times_json(self) -> dict:
+        c = self._ctimes
+        return {"times": {"n": c[0], "end": c[1], "t": c[2].tolist()}} if c is not None else {}
 
     def refresh(self) -> int:
         """Index records written since the last call (a running FDS appends); returns how many were added."""
@@ -105,6 +113,16 @@ class RecordFile:
             buf = fh.read(end - start)
         return [buf[off - start:off - start + n] for off, n in recs]
 
+    def first_floats(self, indices) -> np.ndarray:
+        """The first float32 of each listed record, with ONE file open (a frame time per record: opening the file for
+        every one took seconds for the 3D smoke of a long run)."""
+        out = np.empty(len(indices), dtype=float)
+        with open(self.path, "rb") as fh:
+            for j, i in enumerate(indices):
+                fh.seek(self._rec[i][0])
+                out[j] = struct.unpack("<f", fh.read(4))[0]
+        return out
+
     def ints(self, i: int) -> Tuple[int, ...]:
         b = self.read(i)
         return struct.unpack(f"<{len(b) // 4}i", b)
@@ -122,7 +140,14 @@ def _times_cache(fn):
         hit = self.__dict__.get("_times_memo")
         if hit is not None and hit[0] == self.n_records:
             return hit[1]
-        out = fn(self)
+        c = getattr(self, "_ctimes", None)
+        if c is not None and c[0] == self.n_records and c[1] == getattr(self, "_end", None):          # saved by an earlier open
+            out = c[2]
+        else:
+            out = fn(self)
+            if getattr(self, "use_cache", False) and self.n_records:
+                self._ctimes = (self.n_records, self._end, np.asarray(out, dtype=float))
+                self._save_cache()
         self.__dict__["_times_memo"] = (self.n_records, out)
         return out
     wrapper.__name__ = fn.__name__

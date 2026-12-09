@@ -48,7 +48,7 @@ class SliceStream(RecordFile):
     @property
     @_times_cache
     def times(self) -> np.ndarray:
-        return np.array([float(self.floats(4 + 2 * k)[0]) for k in range(self.n_frames)])
+        return self.first_floats([4 + 2 * k for k in range(self.n_frames)])
 
     def frame(self, k: int) -> np.ndarray:
         data = self.floats(5 + 2 * k)
@@ -84,7 +84,7 @@ class BoundaryStream(RecordFile):
     @property
     @_times_cache
     def times(self) -> np.ndarray:
-        return np.array([float(self.floats(self._t(k))[0]) for k in range(self.n_frames)])
+        return self.first_floats([self._t(k) for k in range(self.n_frames)])
 
     def frame(self, k: int) -> List[np.ndarray]:
         records = self.read_many(self._t(k) + 1, self.n_patches)
@@ -154,7 +154,7 @@ class Smoke3DStream(RecordFile):
     @property
     @_times_cache
     def times(self) -> np.ndarray:
-        return np.array([float(self.floats(1 + 3 * k)[0]) for k in range(self.n_frames)])
+        return self.first_floats([1 + 3 * k for k in range(self.n_frames)])
 
     def frame_bytes(self, k: int) -> np.ndarray:
         """The frame as 8-bit node values, shape (nx, ny, nz)."""
